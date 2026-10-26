@@ -51,6 +51,10 @@
 
     # autolith
     autolith.url = "github:lambda-symbolics/autolith";
+
+    # new desktop setup maybe?
+    niri.url = "github:niri-wm/niri";
+    niri.inputs."nixpkgs".follows = "nixos-unstable";
   };
 
   ## OUTPUTS ##################################################################
