@@ -1411,6 +1411,26 @@
         "url": "https://flakehub.com/f/NixOS/nixpkgs/0.2605"
       }
     },
+    "noctalia": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796348078,
+        "narHash": "sha256-ALs9IZaPgUSIIUADFcVicxCC1TZwCaqDGbnaW1IbmmU=",
+        "owner": "noctalia-dev",
+        "repo": "noctalia",
+        "rev": "2ddbb8b640534d74821305731b39848ed922d26f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "noctalia",
+        "type": "github"
+      }
+    },
     "pd-sb-key": {
       "flake": false,
       "locked": {
@@ -1510,9 +1530,11 @@
         "nixos-unstable": "nixos-unstable",
         "nixpkgs-riscv": "nixpkgs-riscv",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "noctalia": "noctalia",
         "preservation": "preservation",
         "sops-nix": "sops-nix",
         "ucodenix": "ucodenix",
+        "umbriel": "umbriel",
         "underclass": "underclass"
       }
     },
@@ -1772,6 +1794,27 @@
         "type": "github"
       }
     },
+    "umbriel": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ],
+        "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
+      },
+      "locked": {
+        "lastModified": 1796346259,
+        "narHash": "sha256-rD8tTuxLt7kq/7oP5jGvOIKWfe/NqCBINufRKbXu/ew=",
+        "owner": "noctalia-dev",
+        "repo": "umbriel",
+        "rev": "b111b9e3ff631a238193ceaf58a1c461d52f2c15",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "umbriel",
+        "type": "github"
+      }
+    },
     "underclass": {
       "inputs": {
         "devenv": "devenv",
@@ -1789,6 +1832,27 @@
       "original": {
         "owner": "ghuntley",
         "repo": "underclass",
+        "type": "github"
+      }
+    },
+    "xdg-desktop-portal-umbriel": {
+      "inputs": {
+        "nixpkgs": [
+          "umbriel",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796147786,
+        "narHash": "sha256-gizUcoVrTjY6rUauXpWc6PecS1LgZ/eOv2N1OWsOLkQ=",
+        "owner": "noctalia-dev",
+        "repo": "xdg-desktop-portal-umbriel",
+        "rev": "f3803323d16fb61b64784444e7c97047c50cd718",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "xdg-desktop-portal-umbriel",
         "type": "github"
       }
     },
