@@ -63,7 +63,7 @@ in
           position = "top"
           start = ["Workspaces", "SysInfo"]
           center = ["ActiveWindow"]
-          end = ["Clock", "Mpris", "Notifications", "Systray", "KeyboardLayout", "Battery", "Settings"]
+          end = ["Systray", "Mpris", "Notifications", "KeyboardLayout", "Clock", "Settings"]
           style = "attached"
 
           [launcher]
