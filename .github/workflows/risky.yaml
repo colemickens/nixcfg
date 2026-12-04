@@ -43,9 +43,11 @@ jobs:
       if: success() || failure()
       run: |
         nix build -L --keep-going -j1 \
+          --print-out-paths \
           .#toplevels.jupitertwo
     - name: build + cache (riscv64 installer)
       if: success() || failure()
       run: |
         nix build -L --keep-going -j1 \
+          --print-out-paths \
           .#extra.riscv64-linux.installer
