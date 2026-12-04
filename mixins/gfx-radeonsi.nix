@@ -1,9 +1,5 @@
 { pkgs, ... }:
 
-let
-  # _nvtop = pkgs.nvtop.override { nvidia = false; };
-  _nvtop = pkgs.nvtopPackages.amd;
-in
 {
   config = {
     hardware.graphics.enable = true;
@@ -14,7 +10,7 @@ in
     # };
 
     environment.systemPackages = with pkgs; [
-      _nvtop
+      nvtop
     ];
 
     # services.lact.enable = true;
