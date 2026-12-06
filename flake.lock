@@ -7,11 +7,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796577914,
-        "narHash": "sha256-t31P3XIW8q8CnGe9HrvLQqgCFBPTBytYY0wlQjSX3QE=",
+        "lastModified": 1796584030,
+        "narHash": "sha256-VcQnRXZgS6iol7UMXul1u8bIf52aMio/T55ybtXfJ8M=",
         "owner": "lambda-symbolics",
         "repo": "autolith",
-        "rev": "fa203178e61c8ca3c93cbeb5461de977b8e2d5db",
+        "rev": "7d014ae9f6ac7e0c3b680b1566382b97fe1623b2",
         "type": "github"
       },
       "original": {
@@ -48,11 +48,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796562450,
-        "narHash": "sha256-5Y4tOXoTQj06zaI53DGBhWMB4TIs6mLJv3ioFlLVtRA=",
+        "lastModified": 1796583441,
+        "narHash": "sha256-6cezNaNv+jHJj/Q0uNv/As1L85IhLQhxT/D2KPud8Hw=",
         "ref": "refs/heads/main",
-        "rev": "fad0e3b4000682fcade52b8f8b23a4239132dd66",
-        "revCount": 201,
+        "rev": "c3011df9d1df0a1fb9c4bb75a8c009e9d09f533b",
+        "revCount": 203,
         "type": "git",
         "url": "https://codeberg.org/wvhulle/bootvine"
       },
@@ -616,11 +616,11 @@
         "zon2nix": "zon2nix"
       },
       "locked": {
-        "lastModified": 1796520218,
-        "narHash": "sha256-LKbD/dMyM5CNRIBvGv9vukPHKkodR6/Ym/JiL3sOipg=",
+        "lastModified": 1796585618,
+        "narHash": "sha256-DoHXj5beL5jpsySrCtLV5e7U8Dl/L7nUGyCDG3AufYc=",
         "owner": "ghostty-org",
         "repo": "ghostty",
-        "rev": "9564c9eda70cfff47542c78a53f4cfaeff635c49",
+        "rev": "83fbe39d4102802cfdbb3aef79087174035a57b5",
         "type": "github"
       },
       "original": {
@@ -1112,11 +1112,11 @@
         "nixpkgs": "nixpkgs_15"
       },
       "locked": {
-        "lastModified": 1796140428,
-        "narHash": "sha256-1+Z/CDP/Q5jBPFSY7+h5Ql1giNWXmTvSCmuN2q567Wc=",
+        "lastModified": 1796586425,
+        "narHash": "sha256-wongOng4hhCqvyZ8CXBPBK8TPbIpl2hjhR0fJ0Wz7Wg=",
         "owner": "colemickens",
         "repo": "nixos-hardware",
-        "rev": "9d0d2c51c62f6a90e15e983ed1810feca4070ef9",
+        "rev": "6cb4dd48a1ddf1964de1d0f246f6224efa089af6",
         "type": "github"
       },
       "original": {
@@ -1493,11 +1493,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796568299,
-        "narHash": "sha256-vbiPxBgnVHbO1m8eUqWKAdBhC3e0k5zouALEOhzAE0A=",
+        "lastModified": 1796582216,
+        "narHash": "sha256-bnb2z6BLFjnlg7gnnVTHKgpLlskL84uEVk//5+IFAVk=",
         "owner": "noctalia-dev",
         "repo": "noctalia",
-        "rev": "bd4a9546821410f60c5f6da726ea9c3c01fce126",
+        "rev": "6025fe656ae5252df03e668aa072f4f1b9a13b5c",
         "type": "github"
       },
       "original": {
@@ -1899,11 +1899,11 @@
         "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
       },
       "locked": {
-        "lastModified": 1796581269,
-        "narHash": "sha256-bbojQo6dMRzqWMKOxI94bvIYenR8A5fPByKfTVjLJtE=",
+        "lastModified": 1796585090,
+        "narHash": "sha256-phRaiIpYymhSa3UnSOcK3WLsJGk3zmcGIMK3iIAE4Po=",
         "owner": "noctalia-dev",
         "repo": "umbriel",
-        "rev": "06eef3bd45a4e431d5aa4bc83010bf1b086405b7",
+        "rev": "cae2db35c9150866593c40c28ffa4e2f8a5e319f",
         "type": "github"
       },
       "original": {
