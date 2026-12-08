@@ -42,7 +42,7 @@
 
     # llm-agents
     llm-agents.url = "github:colemickens/llm-agents.nix?ref=colemickens/main";
-    
+
     # chock
     chock.url = "github:LilithSemi/chock";
 
@@ -67,6 +67,8 @@
     # bootvine
     bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";
     bootvine.inputs."nixpkgs".follows = "nixos-unstable";
+
+    inputs.aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
   };
 
   ## OUTPUTS ##################################################################
