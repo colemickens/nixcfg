@@ -30,16 +30,16 @@
         "nuschtos-search": "nuschtos-search"
       },
       "locked": {
-        "lastModified": 1796083544,
-        "narHash": "sha256-/+QpwcW5aTmVVZVDoi0/jycUbTdQAMr4d6PMlYEJH3I=",
-        "owner": "aurora-silicon",
+        "lastModified": 1796703400,
+        "narHash": "sha256-KCvlZokajFrbRIBWyEZM7ynHDwHUo7np8Iv81C0k26U=",
+        "owner": "colemickens",
         "repo": "nixos-aurora",
-        "rev": "7c56fed1d44d76cc0d0108b329282db2a61a9bf5",
+        "rev": "2a8c9101162429af2728b62b8b5dead3829a12a3",
         "type": "github"
       },
       "original": {
-        "owner": "aurora-silicon",
-        "ref": "channel-testing",
+        "owner": "colemickens",
+        "ref": "colemickens/main",
         "repo": "nixos-aurora",
         "type": "github"
       }

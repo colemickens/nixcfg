@@ -68,7 +68,7 @@
     bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";
     bootvine.inputs."nixpkgs".follows = "nixos-unstable";
 
-    aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
+    aurora.url = "github:colemickens/nixos-aurora/?ref=colemickens/main";
   };
 
   ## OUTPUTS ##################################################################
