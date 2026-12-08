@@ -2,7 +2,7 @@ name: "nixcfg-next"
 concurrency: "nixcfg-next"
 on:
   schedule:
-    - cron: '37 * * * *'
+    - cron: '0 10 * * *'
   workflow_dispatch:
 jobs:
   "update":
