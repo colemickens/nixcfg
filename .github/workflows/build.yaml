@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-        - "namespace-profile-default"
-        - "namespace-profile-arm64-big"
+        - "namespace-profile-default;container.privileged=true;container.host-pid-namespace=true"
+        - "namespace-profile-arm64-big;container.privileged=true;container.host-pid-namespace=true"
         - "macos-26"
     runs-on: ${{ matrix.runner }}
     steps:
