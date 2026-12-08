@@ -25,6 +25,10 @@ in
           (use this on wifi-only, non-gui hosts, aka openstick)
         '';
       };
+      defaultBootloaderConfig = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+      };
       defaultNoDocs = lib.mkOption {
         type = lib.types.bool;
         default = true;
@@ -75,7 +79,7 @@ in
         cleanOnBoot = true;
       };
 
-      loader = {
+      loader = lib.mkIf cfg.defaultBootloaderConfig {
         efi = {
           canTouchEfiVariables = true;
         };
