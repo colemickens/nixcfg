@@ -69,6 +69,7 @@
     bootvine.inputs."nixpkgs".follows = "nixos-unstable";
 
     aurora.url = "github:colemickens/nixos-aurora/?ref=colemickens/main";
+    aurora.inputs.nixpkgs.follows = "nixos-unstable";
   };
 
   ## OUTPUTS ##################################################################
