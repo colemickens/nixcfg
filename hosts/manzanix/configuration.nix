@@ -33,6 +33,8 @@
     nixcfg.common.defaultBootloaderConfig = false;
     nixcfg.common.useZfs = false;
 
+    nixcfg.desktop.niri-gpui-shell.enable = true;
+
     aurora.desktop = "minimal";
     system.stateVersion = "26.05";
     aurora.imageLayout = lib.mkForce {
@@ -41,6 +43,7 @@
       efiUUID = "1F0F-7CA6";
     };
 
+    boot.loader.efi.efiSysMountPoint = "/boot/efi";
     fileSystems."/" = {
       device = "/dev/disk/by-label/AURORA_ROOT";
       fsType = "btrfs";
@@ -62,7 +65,7 @@
       fsType = "ext4";
     };
     fileSystems."/boot/efi" = {
-      device = "/dev/disk/by-label/AURORA_EFI";
+      device = "/dev/disk/by-label/EFI\\x20-\\x20AUROR";
       fsType = "vfat";
     };
 
