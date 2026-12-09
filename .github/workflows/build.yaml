@@ -36,6 +36,10 @@ jobs:
           extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
           extra-substituters = https://cache.cum.navy https://cache.numtide.com
           extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com
+          extra-experimental-features = auto-allocate-uids cgroups
+          auto-allocate-uids = true
+          use-cgroups = true
+          extra-system-features = uid-range
     - uses: "DeterminateSystems/magic-nix-cache-action@main"
     - name: build + cache
       if: ${{ success() || failure() }}
