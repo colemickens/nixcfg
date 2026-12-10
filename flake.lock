@@ -1743,6 +1743,7 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "preservation": "preservation",
         "sops-nix": "sops-nix",
+        "tidewm": "tidewm",
         "ucodenix": "ucodenix",
         "underclass": "underclass"
       }
@@ -1974,6 +1975,26 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "tidewm": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796186891,
+        "narHash": "sha256-sJ87RbbktYRG7CvyS0lwBa8xEceU9ih/Si2S8nSw8RM=",
+        "owner": "Fi3w0",
+        "repo": "TideWM",
+        "rev": "19c7272a3ae954868d51e8d93d84688646f2abc0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Fi3w0",
+        "repo": "TideWM",
         "type": "github"
       }
     },

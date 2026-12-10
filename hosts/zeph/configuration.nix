@@ -69,6 +69,13 @@ in
         nixcfg.desktop.cosmic.enable = false;
         nixcfg.desktop.niri-gpui-shell.enable = true;
       };
+      tidewm-gpui-shell.configuration = {
+        imports = [
+          ../../profiles/gui-tidewm-gpui-shell.nix
+        ];
+        nixcfg.desktop.cosmic.enable = false;
+        nixcfg.desktop.tidewm-gpui-shell.enable = true;
+      };
     };
 
     nix = {
