@@ -13,6 +13,7 @@
     ./gui-wayland.nix
     ./gui-cosmic.nix
     ./gui-denial.nix
+    ./gui-gpui-shell.nix
     ./gui-biri-gpui-shell.nix
     ./gui-tidewm-gpui-shell.nix
 
