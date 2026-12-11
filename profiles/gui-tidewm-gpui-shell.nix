@@ -73,8 +73,8 @@ in
           [bar]
           size = 36.0
           position = "top"
-          start = ["Workspaces", "SysInfo"]
-          center = ["ActiveWindow"]
+          start = ["Workspaces", "SysInfo", "ActiveWindow"]
+          center = []
           end = ["Systray", "Mpris", "Notifications", "KeyboardLayout", "Clock", "Settings"]
           style = "attached"
 
