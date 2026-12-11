@@ -13,7 +13,6 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
-        - 'wimpysworld/nothing-but-nix@v12'
     '.github/workflows/next.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
@@ -37,19 +36,19 @@ dependencies:
         repo_id: 197814629
     'determinatesystems/determinate-nix-action@main':
         ref: 'main'
-        commit: 'sha1-16f94ba7aae399b9f9077c254b6719ec6de7e3e3'
+        commit: 'sha1-cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f'
         owner_id: 80991770
         repo_id: 983748827
         uses:
-            - 'determinatesystems/nix-installer-action@9383ce2bf08796b65508822f5982f49151badc4e'
+            - 'determinatesystems/nix-installer-action@c8249a3f7a40404c74628cf4686960563414c544'
     'determinatesystems/magic-nix-cache-action@main':
         ref: 'main'
-        commit: 'sha1-8941f279e15828abcd2fc8fbb7cd282ab00972a7'
+        commit: 'sha1-7a757cab7ee1211f45fdf169aa82f04b7296e697'
         owner_id: 80991770
         repo_id: 657706878
-    'determinatesystems/nix-installer-action@9383ce2bf08796b65508822f5982f49151badc4e':
+    'determinatesystems/nix-installer-action@c8249a3f7a40404c74628cf4686960563414c544':
         ref: 'main'
-        commit: 'sha1-9383ce2bf08796b65508822f5982f49151badc4e'
+        commit: 'sha1-c8249a3f7a40404c74628cf4686960563414c544'
         owner_id: 80991770
         repo_id: 588678074
     'namespacelabs/breakpoint-action@v0.0.16':
