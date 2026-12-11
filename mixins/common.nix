@@ -7,6 +7,13 @@
 
 let
   cfg = config.nixcfg.common;
+  enabledByDefault =
+    description:
+    lib.mkEnableOption description
+    // {
+      default = true;
+      example = false;
+    };
 in
 {
   imports = [
@@ -17,34 +24,12 @@ in
 
   options = {
     nixcfg.common = {
-      wifiWorkaround = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = ''
-          whether to restart systemd-udev-trigger on new generation activation
-          (use this on wifi-only, non-gui hosts, aka openstick)
-        '';
-      };
-      defaultBootloaderConfig = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-      };
-      defaultNoDocs = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-      };
-      defaultNetworking = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-      };
-      useZfs = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-      };
-      autoHostId = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-      };
+      wifiWorkaround = lib.mkEnableOption "the Wi-Fi workaround that restarts systemd-udev-trigger on activation";
+      defaultBootloaderConfig = enabledByDefault "the default EFI bootloader configuration";
+      defaultNoDocs = enabledByDefault "a system without local documentation";
+      defaultNetworking = enabledByDefault "the default systemd-networkd configuration";
+      useZfs = enabledByDefault "ZFS in the initrd and periodic trim and scrubbing";
+      autoHostId = enabledByDefault "automatic host ID generation from the hostname";
       hostColor = lib.mkOption {
         type = lib.types.str;
         default = "cyan";

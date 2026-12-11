@@ -14,15 +14,7 @@ in
     inputs.cardwire.nixosModules.default
   ];
 
-  options = {
-    nixcfg.desktop.wayland = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether to enable common Wayland desktop settings and packages.";
-      };
-    };
-  };
+  options.nixcfg.desktop.wayland.enable = lib.mkEnableOption "common Wayland settings and packages";
 
   config = lib.mkIf cfg.enable {
     services.cardwire.enable = false;

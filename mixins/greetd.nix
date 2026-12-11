@@ -9,15 +9,8 @@ let
   cfg = config.nixcfg.desktop.greetd;
 in
 {
-  options = {
-    nixcfg.desktop.greetd = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether to enable greetd with tuigreet for Wayland sessions.";
-      };
-    };
-  };
+  options.nixcfg.desktop.greetd.enable =
+    lib.mkEnableOption "greetd with tuigreet for Wayland sessions";
 
   config = lib.mkIf cfg.enable {
     services.greetd = {
