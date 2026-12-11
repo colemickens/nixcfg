@@ -95,42 +95,36 @@
           gpg-agent.pinentry.program = "pinentry-egui";
         };
 
-        home.packages = lib.mkMerge [
-          (lib.mkIf (pkgs.stdenv.hostPlatform.system == "x86_64-linux") (
-            with pkgs;
-            [
-              # browsers
-              pkgs.firefox-bin
-              google-chrome
+        home.packages = with pkgs; [
+          # browsers
+          firefox-bin
+          google-chrome
 
-              easyeffects
-            ]
-          ))
-          (with pkgs; [
-            # misc tools/utils
-            brightnessctl
-            evince
-            freerdp
-            pinta
-            krita
+          easyeffects
 
-            zed-editor
+          # misc tools/utils
+          brightnessctl
+          evince
+          freerdp
+          pinta
+          krita
 
-            # video/audio
-            glide-media-player
-            vlc
-            spot
+          zed-editor
 
-            qbittorrent
-            lxqt.pcmanfm-qt
+          # video/audio
+          glide-media-player
+          vlc
+          spot
 
-            # pipewire/pulseaudio
-            pwvucontrol
-            # qpwgraph
-            # helvum
+          qbittorrent
+          lxqt.pcmanfm-qt
 
-            keepassxc
-          ])
+          # pipewire/pulseaudio
+          pwvucontrol
+          # qpwgraph
+          # helvum
+
+          keepassxc
         ];
       };
   };
