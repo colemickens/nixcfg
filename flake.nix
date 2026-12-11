@@ -141,15 +141,21 @@
         specialArgs = { inherit inputs; };
       };
 
-      extra = {
-        x86_64-linux.installer =
-          (mkHost "installer-x86_64" {
-            path = ./images/installer/configuration-iso-x86_64.nix;
-          }).config.system.build.toplevel;
-        aarch64-linux.installer =
-          (mkHost "installer-aarch64" {
-            path = ./images/installer/configuration-iso-aarch64.nix;
-          }).config.system.build.toplevel;
+      installerOutputs =
+        system:
+        let
+          installer = mkHost "installer" {
+            path = ./images/installer/iso.nix;
+            modules = [ { nixpkgs.hostPlatform.system = system; } ];
+          };
+          build = installer.config.system.build;
+        in
+        {
+          installer = build.toplevel;
+          installer-iso = build.isoImage;
+        };
+
+      extra = lib.genAttrs linuxSystems installerOutputs // {
         aarch64-darwin = { };
         riscv64-linux = rec {
           installer = toplevels.installer-riscv64;
