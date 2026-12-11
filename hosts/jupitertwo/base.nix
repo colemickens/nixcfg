@@ -14,7 +14,6 @@ in
 
     # ../../profiles/interactive.nix
     ../../profiles/core.nix
-    ../../mixins/common.nix
 
     ../../mixins/bottom.nix
     ../../mixins/github-runner.nix

@@ -18,7 +18,6 @@ in
     ../../profiles/addon-laptop.nix
 
     ../../mixins/syncthing.nix
-    ../../mixins/tailscale.nix
 
     # ./restic.nix
     # ./nginx-vaultwarden.nix

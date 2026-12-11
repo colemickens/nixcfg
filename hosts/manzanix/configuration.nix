@@ -15,7 +15,6 @@
 
     ../../profiles/gui.nix
     ../../profiles/addon-devtools.nix
-    ../../profiles/user-cole.nix
 
     inputs.determinate.nixosModules.default
 
