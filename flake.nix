@@ -71,6 +71,9 @@
 
     aurora.url = "github:colemickens/nixos-aurora/?ref=colemickens/main";
     aurora.inputs.nixpkgs.follows = "nixos-unstable";
+
+    spotifast.url = "github:crmne/spotifast";
+    spotifast.inputs.nixpkgs.follows = "nixos-unstable";
   };
 
   ## OUTPUTS ##################################################################

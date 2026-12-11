@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  inputs,
+  ...
+}:
 
 {
   imports = [
@@ -122,6 +127,7 @@
           glide-media-player
           vlc
           spot
+          inputs.spotifast.packages.${pkgs.stdenv.hostPlatform.system}.default
 
           qbittorrent
           lxqt.pcmanfm-qt

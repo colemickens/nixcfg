@@ -473,7 +473,7 @@
           "underclass",
           "nixpkgs"
         ],
-        "rust-overlay": "rust-overlay_4"
+        "rust-overlay": "rust-overlay_5"
       },
       "locked": {
         "lastModified": 1789838634,
@@ -1850,6 +1850,7 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "preservation": "preservation",
         "sops-nix": "sops-nix",
+        "spotifast": "spotifast",
         "tidewm": "tidewm",
         "ucodenix": "ucodenix",
         "underclass": "underclass"
@@ -1938,6 +1939,27 @@
     "rust-overlay_4": {
       "inputs": {
         "nixpkgs": [
+          "spotifast",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795860178,
+        "narHash": "sha256-ohgonNy3+RvquNpQVDOiI7lanO246mw1qZ/RaBIXUFE=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "f88aa8dea8f4136a0897fd7baddb3a07481f29f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "rust-overlay_5": {
+      "inputs": {
+        "nixpkgs": [
           "underclass",
           "devenv",
           "nixpkgs"
@@ -1992,6 +2014,27 @@
       "original": {
         "type": "git",
         "url": "https://spectrum-os.org/git/spectrum"
+      }
+    },
+    "spotifast": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ],
+        "rust-overlay": "rust-overlay_4"
+      },
+      "locked": {
+        "lastModified": 1796928386,
+        "narHash": "sha256-T/TiYnJ10fYcjLI1zrD95rgGez+JwcDHjbfK2LYTIAY=",
+        "owner": "crmne",
+        "repo": "spotifast",
+        "rev": "7a1ea4083723e237a96d580bd89741eef745c67a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "crmne",
+        "repo": "spotifast",
+        "type": "github"
       }
     },
     "systems": {
