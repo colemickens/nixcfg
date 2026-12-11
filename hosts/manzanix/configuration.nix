@@ -35,20 +35,10 @@
 
     time.timeZone = lib.mkForce null;
 
-    nixcfg.desktop.biri-gpui-shell.enable = lib.mkDefault true;
+    nixcfg.desktop.session = lib.mkDefault "biri";
     specialisation = {
-      cosmic.configuration = {
-        nixcfg.desktop.biri-gpui-shell.enable = false;
-        nixcfg.desktop.cosmic.enable = true;
-      };
-      tidewm.configuration = {
-        nixcfg.desktop.biri-gpui-shell.enable = false;
-        nixcfg.desktop.tidewm-gpui-shell.enable = true;
-      };
-      # denial.configuration = {
-      #   nixcfg.desktop.biri-gpui-shell.enable = false;
-      #   nixcfg.desktop.denial.enable = true;
-      # };
+      cosmic.configuration.nixcfg.desktop.session = "cosmic";
+      tidewm.configuration.nixcfg.desktop.session = "tidewm";
     };
 
     boot.loader.grub.timeoutStyle = "menu";

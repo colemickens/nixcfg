@@ -6,21 +6,8 @@
   ...
 }:
 
-let
-  cfg = config.nixcfg.desktop.cosmic;
-in
 {
-  options = {
-    nixcfg.desktop.cosmic = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether to enable the Cosmic desktop environment profile.";
-      };
-    };
-  };
-
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.nixcfg.desktop.session == "cosmic") {
     nixcfg.desktop.wayland.enable = lib.mkDefault true;
 
     nixpkgs.overlays = (lib.mkIf (inputs ? "cosmic-nightly") [

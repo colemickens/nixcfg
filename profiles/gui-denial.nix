@@ -5,25 +5,12 @@
   ...
 }:
 
-let
-  cfg = config.nixcfg.desktop.denial;
-in
 {
   imports = [
     inputs.denial.nixosModules.default
   ];
 
-  options = {
-    nixcfg.desktop.denial = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether to enable the Denial desktop environment profile.";
-      };
-    };
-  };
-
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.nixcfg.desktop.session == "denial") {
     nixcfg.desktop.wayland.enable = lib.mkDefault true;
     nixcfg.desktop.greetd.enable = lib.mkDefault true;
 

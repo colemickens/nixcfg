@@ -61,21 +61,10 @@ in
 
     nixcfg.common.hostColor = "magenta";
 
-    nixcfg.desktop.cosmic.enable = lib.mkDefault true;
-
     specialisation = {
-      biri-gpui-shell.configuration = {
-        nixcfg.desktop.cosmic.enable = false;
-        nixcfg.desktop.biri-gpui-shell.enable = true;
-      };
-      tidewm-gpui-shell.configuration = {
-        nixcfg.desktop.cosmic.enable = false;
-        nixcfg.desktop.tidewm-gpui-shell.enable = true;
-      };
-      denial.configuration = {
-        nixcfg.desktop.cosmic.enable = false;
-        nixcfg.desktop.denial.enable = true;
-      };
+      biri-gpui-shell.configuration.nixcfg.desktop.session = "biri";
+      tidewm-gpui-shell.configuration.nixcfg.desktop.session = "tidewm";
+      denial.configuration.nixcfg.desktop.session = "denial";
     };
 
     nix = {

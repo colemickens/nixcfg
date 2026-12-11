@@ -7,22 +7,11 @@
 }:
 
 let
-  cfg = config.nixcfg.desktop.biri-gpui-shell;
   biriPkg = inputs.biri.packages.${pkgs.stdenv.hostPlatform.system}.default;
   gpuiShellPkg = inputs.gpui-shell.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
-  options = {
-    nixcfg.desktop.biri-gpui-shell = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether to enable the Biri + gpui-shell desktop profile.";
-      };
-    };
-  };
-
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.nixcfg.desktop.session == "biri") {
     nixcfg.desktop.wayland.enable = lib.mkDefault true;
     nixcfg.desktop.greetd.enable = lib.mkDefault true;
 

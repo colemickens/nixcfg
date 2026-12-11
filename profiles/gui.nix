@@ -25,6 +25,17 @@
     ../mixins/pipewire.nix
   ];
 
+  options.nixcfg.desktop.session = lib.mkOption {
+    type = lib.types.enum [
+      "cosmic"
+      "biri"
+      "tidewm"
+      "denial"
+    ];
+    default = "cosmic";
+    description = "Desktop session for this system or specialisation.";
+  };
+
   config = {
     hardware.bluetooth = {
       enable = true;

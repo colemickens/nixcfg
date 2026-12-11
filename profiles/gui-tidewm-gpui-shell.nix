@@ -7,7 +7,6 @@
 }:
 
 let
-  cfg = config.nixcfg.desktop.tidewm-gpui-shell;
   gpuiShellPkg = inputs.gpui-shell.packages.${pkgs.stdenv.hostPlatform.system}.default;
   tidewmPkg =
     (pkgs.callPackage "${inputs.tidewm}/packaging/nix/package.nix" {
@@ -24,17 +23,7 @@ in
     inputs.tidewm.nixosModules.default
   ];
 
-  options = {
-    nixcfg.desktop.tidewm-gpui-shell = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether to enable the TideWM + gpui-shell desktop profile.";
-      };
-    };
-  };
-
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (config.nixcfg.desktop.session == "tidewm") {
     nixcfg.desktop.wayland.enable = lib.mkDefault true;
     nixcfg.desktop.greetd.enable = lib.mkDefault true;
 
