@@ -48,16 +48,16 @@
     },
     "autolith": {
       "inputs": {
-        "crane": "crane",
+        "defingerprinter": "defingerprinter",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796988968,
-        "narHash": "sha256-9a1RnyQgVupf0RnB8AeAcw5ULKXaGDUGmUxRzsGRMfg=",
+        "lastModified": 1797029841,
+        "narHash": "sha256-yIRvClKrSkk2/75TuXeSiaFtS9otZlmDh+j3t0n5jrM=",
         "owner": "lambda-symbolics",
         "repo": "autolith",
-        "rev": "cacccca316d7eb9476899673b95eb8a3d3869fcb",
+        "rev": "6cf9a36c5b20d6fb59ca4078a3344ba8ca8a0286",
         "type": "github"
       },
       "original": {
@@ -90,11 +90,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796850808,
-        "narHash": "sha256-Bl47/0sq6SfQJhz+oUOd/Kied2vmyG3VQe6PcG9RMgs=",
+        "lastModified": 1797010777,
+        "narHash": "sha256-0cE7itunmL1ZPvn5x0QVVJrVpSw0/gdYiZwSURJE14k=",
         "owner": "barrulus",
         "repo": "biri",
-        "rev": "ef08955732322cf69e3af73517a76f565d34e599",
+        "rev": "f97ab76651cb1fb1446a7dd168cfcd7cf24b642f",
         "type": "github"
       },
       "original": {
@@ -114,11 +114,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796583441,
-        "narHash": "sha256-6cezNaNv+jHJj/Q0uNv/As1L85IhLQhxT/D2KPud8Hw=",
+        "lastModified": 1797016715,
+        "narHash": "sha256-dD7OrIKohcZRRXOFkHpjH0sScUyzXPT+4DCqtXldBRE=",
         "ref": "refs/heads/main",
-        "rev": "c3011df9d1df0a1fb9c4bb75a8c009e9d09f533b",
-        "revCount": 203,
+        "rev": "b35dd1b4ecfb2b2939098bb08e14168b333fc997",
+        "revCount": 221,
         "type": "git",
         "url": "https://codeberg.org/wvhulle/bootvine"
       },
@@ -269,11 +269,11 @@
     },
     "crane": {
       "locked": {
-        "lastModified": 1791754810,
-        "narHash": "sha256-cN0Mgk+sQtCJcGWs9H4M0CnLRAuC4I8aCwiBTcBJs6E=",
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
         "owner": "ipetkov",
         "repo": "crane",
-        "rev": "bd63bf1d0a0f6dcacd7549c714a671ee63b0db6a",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
         "type": "github"
       },
       "original": {
@@ -341,6 +341,33 @@
         "owner": "rossng",
         "repo": "crate2nix",
         "rev": "ba5dd398e31ee422fbe021767eb83b0650303a6e",
+        "type": "github"
+      }
+    },
+    "defingerprinter": {
+      "inputs": {
+        "crane": "crane",
+        "flake-parts": [
+          "autolith",
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "autolith",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795125591,
+        "narHash": "sha256-OVveOvFaDeMEoHgIhji899K3GIxLUQWHa/B6T9xmRgY=",
+        "owner": "chakanysystems",
+        "repo": "defingerprinter",
+        "rev": "20ff2c26a89ce18fad0dc8bb4fdfd97f3d98327d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chakanysystems",
+        "repo": "defingerprinter",
+        "rev": "20ff2c26a89ce18fad0dc8bb4fdfd97f3d98327d",
         "type": "github"
       }
     },
@@ -1043,11 +1070,11 @@
         "systems": "systems_4"
       },
       "locked": {
-        "lastModified": 1797003995,
-        "narHash": "sha256-mtTo9SVHSrCkAebzRXIf8dlLBttz7QnMAfQ/UohklYs=",
+        "lastModified": 1797029084,
+        "narHash": "sha256-LOi2ti90JcXtHgld+nVCXoPEzv0AB3t4f1YGjGxVMjk=",
         "owner": "colemickens",
         "repo": "llm-agents.nix",
-        "rev": "ec0903fdc7d43d8b1fb5206e3ad3a1f6e3bd0a5f",
+        "rev": "e32d472ae0a2a65abfcc57627d691c688a3aa7ce",
         "type": "github"
       },
       "original": {
@@ -1104,11 +1131,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796994981,
-        "narHash": "sha256-5z3g3vPB1JQVZJuXkQ7H+q6YL0jwDcjL5FsEBjACtS0=",
+        "lastModified": 1797009640,
+        "narHash": "sha256-3jbA3v7m7aqz5elVPzOJExLTrWJLvTkOHFQhd78FIe4=",
         "owner": "mitos-editor",
         "repo": "mitos",
-        "rev": "51e12b3564fa1f046871fd1579089bcb02425393",
+        "rev": "d193f509023f35608f1d94256ac0e11111da48fd",
         "type": "github"
       },
       "original": {
