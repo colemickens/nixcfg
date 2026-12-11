@@ -90,11 +90,7 @@ in
     ## NETWORK + TIME #######################################################
     networking = {
       hostId = lib.mkIf cfg.autoHostId (
-        pkgs.lib.concatStringsSep "" (
-          pkgs.lib.take 8 (
-            pkgs.lib.stringToCharacters (builtins.hashString "sha256" config.networking.hostName)
-          )
-        )
+        builtins.substring 0 8 (builtins.hashString "sha256" config.networking.hostName)
       );
       firewall.enable = true;
       useDHCP = lib.mkIf (cfg.defaultNetworking) false;
