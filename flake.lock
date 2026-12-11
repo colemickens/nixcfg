@@ -83,6 +83,26 @@
         "type": "github"
       }
     },
+    "biri": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796850808,
+        "narHash": "sha256-Bl47/0sq6SfQJhz+oUOd/Kied2vmyG3VQe6PcG9RMgs=",
+        "owner": "barrulus",
+        "repo": "biri",
+        "rev": "ef08955732322cf69e3af73517a76f565d34e599",
+        "type": "github"
+      },
+      "original": {
+        "owner": "barrulus",
+        "repo": "biri",
+        "type": "github"
+      }
+    },
     "bootvine": {
       "inputs": {
         "crane": "crane_2",
@@ -1152,26 +1172,6 @@
         "type": "github"
       }
     },
-    "niri": {
-      "inputs": {
-        "nixpkgs": [
-          "nixos-unstable"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796793817,
-        "narHash": "sha256-2uvZTp5pwgpG3MCqQQl69zBYPCsHLIHUr9d50CXeThU=",
-        "owner": "niri-wm",
-        "repo": "niri",
-        "rev": "7aa0d0ea570a4d71cc709586a0a709ea9ca97a3a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "niri-wm",
-        "repo": "niri",
-        "type": "github"
-      }
-    },
     "nix": {
       "inputs": {
         "bdwgc": "bdwgc",
@@ -1828,6 +1828,7 @@
       "inputs": {
         "aurora": "aurora",
         "autolith": "autolith",
+        "biri": "biri",
         "bootvine": "bootvine",
         "cardwire": "cardwire",
         "chock": "chock",
@@ -1842,7 +1843,6 @@
         "microvm": "microvm",
         "mitos": "mitos",
         "nh": "nh",
-        "niri": "niri",
         "nix-darwin": "nix-darwin",
         "nixos-hardware": "nixos-hardware",
         "nixos-unstable": "nixos-unstable",

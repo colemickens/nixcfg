@@ -33,7 +33,21 @@
     nixcfg.common.defaultBootloaderConfig = false;
     nixcfg.common.useZfs = false;
 
-    nixcfg.desktop.niri-gpui-shell.enable = true;
+    nixcfg.desktop.biri-gpui-shell.enable = lib.mkDefault true;
+    specialisation = {
+      cosmic.configuration = {
+        nixcfg.desktop.biri-gpui-shell.enable = false;
+        nixcfg.desktop.cosmic.enable = true;
+      };
+      tidewm.configuration = {
+        nixcfg.desktop.biri-gpui-shell.enable = false;
+        nixcfg.desktop.tidewm-gpui-shell.enable = true;
+      };
+      # denial.configuration = {
+      #   nixcfg.desktop.biri-gpui-shell.enable = false;
+      #   nixcfg.desktop.denial.enable = true;
+      # };
+    };
 
     aurora.desktop = "minimal";
     system.stateVersion = "26.05";
@@ -69,7 +83,7 @@
       fsType = "vfat";
     };
 
-    networking.hostName = "manzanixos";
+    networking.hostName = "manzanix";
     aurora.firstboot.passwordHooks = false;
   };
 }

@@ -8,7 +8,7 @@
     ./gui-wayland.nix
     ./gui-cosmic.nix
     ./gui-denial.nix
-    ./gui-niri-gpui-shell.nix
+    ./gui-biri-gpui-shell.nix
     ./gui-tidewm-gpui-shell.nix
 
     ../mixins/greetd.nix

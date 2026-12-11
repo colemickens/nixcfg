@@ -7,17 +7,17 @@
 }:
 
 let
-  cfg = config.nixcfg.desktop.niri-gpui-shell;
-  niriPkg = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  cfg = config.nixcfg.desktop.biri-gpui-shell;
+  biriPkg = inputs.biri.packages.${pkgs.stdenv.hostPlatform.system}.default;
   gpuiShellPkg = inputs.gpui-shell.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
   options = {
-    nixcfg.desktop.niri-gpui-shell = {
+    nixcfg.desktop.biri-gpui-shell = {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Whether to enable the Niri + gpui-shell desktop profile.";
+        description = "Whether to enable the Biri + gpui-shell desktop profile.";
       };
     };
   };
@@ -28,7 +28,7 @@ in
 
     programs.niri = {
       enable = true;
-      package = niriPkg;
+      package = biriPkg;
     };
 
     environment.systemPackages = with pkgs; [
@@ -82,8 +82,11 @@ in
         '';
 
         xdg.configFile."niri/config.kdl".text = ''
-              output "Thermotrex Corporation TL140ADXP01 Unknown" {
+          output "Thermotrex Corporation TL140ADXP01 Unknown" {
               scale 1.4
+          }
+          output "Apple Computer Inc Apple Panel b7a56941" {
+              scale 1.7
           }
           input {
               focus-follows-mouse max-scroll-amount="10%"

@@ -53,8 +53,8 @@
     autolith.url = "github:lambda-symbolics/autolith";
 
     # new desktop setup maybe?
-    niri.url = "github:niri-wm/niri";
-    niri.inputs."nixpkgs".follows = "nixos-unstable";
+    biri.url = "github:barrulus/biri";
+    biri.inputs."nixpkgs".follows = "nixos-unstable";
     tidewm.url = "github:Fi3w0/TideWM";
     tidewm.inputs."nixpkgs".follows = "nixos-unstable";
     gpui-shell.url = "github:andre-brandao/gpui-shell";

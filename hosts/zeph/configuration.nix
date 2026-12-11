@@ -64,9 +64,9 @@ in
     nixcfg.desktop.cosmic.enable = lib.mkDefault true;
 
     specialisation = {
-      niri-gpui-shell.configuration = {
+      biri-gpui-shell.configuration = {
         nixcfg.desktop.cosmic.enable = false;
-        nixcfg.desktop.niri-gpui-shell.enable = true;
+        nixcfg.desktop.biri-gpui-shell.enable = true;
       };
       tidewm-gpui-shell.configuration = {
         nixcfg.desktop.cosmic.enable = false;
