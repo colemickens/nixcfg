@@ -2,73 +2,92 @@
 
 *Nix rules everything around me*
 
-- [nixcfg](#nixcfg)
-  - [Overview](#overview)
-  - [Components Used](#components-used)
-  - [What I Use](#what-i-use)
-  - [Repo Layout](#repo-layout)
+My NixOS and macOS systems, Home Manager configuration, and installer images
+live in one [flake](flake.nix). I use [Determinate Nix](https://docs.determinate.systems/determinate-nix/),
+[Home Manager](https://github.com/nix-community/home-manager), and
+[sops-nix](https://github.com/Mic92/sops-nix) for encrypted secrets.
 
-## Overview
+## Machines
 
-* NixOS configurations for my laptop, and old desktop server
-* [**Determinate Nix**](https://docs.determinate.systems/determinate-nix/)-powered
-* **reproducible**, and **immutable** *full* system configuration (think **dotfiles**, but better)
+| Host | Platform | Configuration |
+| --- | --- | --- |
+| [zeph](hosts/zeph/configuration.nix) | `x86_64-linux` | ASUS Zephyrus G14, COSMIC by default, with Biri, TideWM, and Denial specialisations |
+| [raisin](hosts/raisin/configuration.nix) | `x86_64-linux` | Headless Lenovo Yoga Slim 7 Pro running Syncthing and Tailscale |
+| [manzanix](hosts/manzanix/configuration.nix) | `aarch64-linux` | Apple silicon running NixOS with Aurora, Biri by default, with COSMIC and TideWM specialisations |
+| [manzana](darwinConfigs/manzana/configuration.nix) | `aarch64-darwin` | macOS managed by [nix-darwin](https://github.com/nix-darwin/nix-darwin) |
+| [jupitertwo](hosts/jupitertwo/cross.nix) | `riscv64-linux` | SpacemiT K3 Pico-ITX, cross-compiled on `x86_64-linux` |
 
-## Components Used
+## Build and check
 
-* [`home-manager`](https://github.com/nix-community/home-manager) for user-based app/desktop configuration
-* [`sops-nix`](https://github.com/Mic92/sops-nix) for secrets (encrypted at rest, per-host encryption)
-* [`lanzaboote`](https://github.com/nix-community/lanzaboote) for bootloader configuration
-* **[`determinate`](https://github.com/DeterminateSystems/determinate) for getting the best version of Nix with robust defaults**
+Run these from the repo root. Building a system needs a builder for its build
+platform. You can evaluate the configuration locally before building it.
 
+```sh
+nix eval --raw .#nixosConfigurations.zeph.config.nixcfg.desktop.session
+nix build .#toplevels.zeph
+nix build .#darwinConfigurations.manzana.system
+nix build .#toplevels.jupitertwo
+nix flake check --all-systems --no-build
+```
 
-## What I Use
-* `firefox`: because Google should not own the web, and [Sideberry](https://addons.mozilla.org/en-US/firefox/addon/sidebery/) is essential for tree-style tabs
-* [`helix`](https://helix-editor.com/): my go-to editor; TUI, Rust, modal, built-in LSP, etc
-* [`zelij`](https://zellij.dev/): `tmux` but better, with excellent UX for beginners
+`toplevels.<host>` is shorthand for
+`nixosConfigurations.<host>.config.system.build.toplevel`. The flake reuses those
+derivations for native Linux checks. [CI](.github/workflows/build.yaml) also
+checks Manzana on macOS and Manzanix's FEX Mesa package on x86-64 Linux.
+[The RISC-V workflow](.github/workflows/risky.yaml) builds JupiterTwo and the
+installer system separately.
 
-## Repo Layout
+The flake exports `pkgs.<system>`, `pkgsUnfree.<system>`, and `formatter.<system>`
+for both native Linux platforms and Apple silicon macOS. To format a file, run
+`nix fmt -- flake.nix`.
 
-* `hosts` 
-  * toplevel machine definitions:
-  * `zeph`
-    * **ASUS Zephyrus G14 (2022) - GA402RJ**
-    * builder, remote agent runner, whatever box
-  * `raisin`
-    * **Lenovo "Yoga Slim 7 Pro-14ACH5 Laptop (ideapad) - Type 82MS"**
-    * retired laptop
-    * SyncThing node
-    * Tailscale exit node
-* `images/`
-  * `installer` (meta, iso)
-    * configuration for a custom `x86_64-linux` installer image
-    * includes my SSH key and `sshd` enabled and most used programs
-    * see: `nix build .#extra.x86_64-linux.installer`
-* `misc/`
-  * misc scripts
-  * buyer beware
-* `mixins/`
-  * individual application configuration (mostly via `home-manager`)
-  * mix of `home-manager` and `nixos` configuration
-  * (`prs`, `jj`, `git`, `ssh`, `zsh`, `nushell`, `gnupg`, `helix`, etc)
-* `profiles/`
-  * bits that compose machine "personas"
-  * `core.nix` - core bits, see also `mixins/common.nix`
-  * `interactive.nix` - headless systems
-  * `gui.nix` - baseline for GUI systems
-  * `gui-wayland.nix` - common tools for wayland/wlroots compositors
-  * `gui-cosmic.nix` - bare COSMIC configuration (maybe `cosmic-manager` in the future?)
-  * `addon-dev.nix` - pull devtool's shell deps into system
-  * `addon-laptop.nix` - common laptop bits, power management, etc
-  * `addon-asus.nix` - extras for my ASUS laptop
-  * `user-cole.nix` - my base `cole` user configuration
-* `secrets/`
-  * script to manage `sops` for `sops-nix`
-* `shells/`
-  * nix shells for various scenarios
-    * `_minimal.nix` - minimal shell base
-    * `ci.nix` - tools needed to drive CI for this repo
-    * `devenv.nix` - complete set of tools for Go/Rust/Nix development
-    * `uutils.nix` - experimentation with rust-based coreutils
-* `main.nu`
-  * custom script for builds, deploys, etc
+## Installer images
+
+```sh
+nix build .#extra.x86_64-linux.installer-iso
+nix build .#extra.aarch64-linux.installer-iso
+nix build .#extra.riscv64-linux.installer-sdimage
+```
+
+Use `extra.<system>.installer` to build just the installer system closure.
+The two ISOs share [iso.nix](images/installer/iso.nix). The [K3 SD card image](images/installer/configuration-sdcard-riscv64.nix)
+uses the same cross-compilation settings as JupiterTwo.
+
+These are personal recovery images. Review the [installer defaults](images/installer/configuration-base.nix)
+and [user account](profiles/user-cole.nix) before using them elsewhere. They
+include console autologin, my authorized SSH public keys, and an interactive
+Tailscale login.
+
+## Where to make changes
+
+- [hosts/](hosts/) contains NixOS hardware, filesystems, services, and profile
+  selections. The `hosts` set in [flake.nix](flake.nix) lists the target systems
+  and any overrides to the usual `hosts/<name>/configuration.nix` path.
+- [profiles/](profiles/) composes the shared NixOS configuration.
+  [Core](profiles/core.nix) sets up the user, Home Manager, and base services.
+  [Interactive](profiles/interactive.nix) adds shells and CLI tools.
+  [GUI](profiles/gui.nix) adds the desktop and graphical applications.
+  Hosts can also import `addon-*.nix` profiles for development tools, gaming,
+  laptop support, and hardware-specific fixes.
+- [mixins/](mixins/) configures individual programs and services. Some, like
+  [Mitos](mixins/mitos.nix) and [Jujutsu](mixins/jujutsu.nix), are shared with macOS.
+- [darwinConfigs/](darwinConfigs/) contains the nix-darwin system and imports
+  [Cole's Home Manager configuration](homeManagerConfigs/cole/default.nix).
+- [secrets/](secrets/) holds encrypted secrets and the [SOPS helper](secrets/util.sh).
+- [main.nu](main.nu) contains my `selfup`, `deploy`, and `darwinup` commands.
+  [misc/](misc/) holds one-off scripts.
+
+### Desktop sessions
+
+`nixcfg.desktop.session` selects one of `cosmic`, `biri`, `tidewm`, or `denial`.
+The GUI profile defaults to COSMIC. Biri and TideWM both use GPUI Shell.
+Use `lib.mkDefault` for a host preference so each specialisation can override it.
+For example, Manzanix boots into Biri and offers two alternatives in the boot menu.
+
+```nix
+nixcfg.desktop.session = lib.mkDefault "biri";
+specialisation = {
+  cosmic.configuration.nixcfg.desktop.session = "cosmic";
+  tidewm.configuration.nixcfg.desktop.session = "tidewm";
+};
+```
