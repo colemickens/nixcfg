@@ -33,6 +33,8 @@
     nixcfg.common.defaultBootloaderConfig = false;
     nixcfg.common.useZfs = false;
 
+    time.timeZone = lib.mkForce null;
+
     nixcfg.desktop.biri-gpui-shell.enable = lib.mkDefault true;
     specialisation = {
       cosmic.configuration = {
@@ -48,6 +50,9 @@
       #   nixcfg.desktop.denial.enable = true;
       # };
     };
+
+    boot.loader.grub.timeoutStyle = "menu";
+    boot.loader.grub.timeout = 5;
 
     aurora.desktop = "minimal";
     system.stateVersion = "26.05";
