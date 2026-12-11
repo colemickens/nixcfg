@@ -47,9 +47,3 @@ jobs:
         set -x; set -euo pipefail
         ulimit -a
         nix flake check --print-out-paths --keep-going --build-all -L
-    - name: build + cache (1 job)
-      if: ${{ failure() }}
-      run: |
-        set -x; set -euo pipefail
-        ulimit -a
-        nix flake check -j 1 --print-out-paths --keep-going --build-all -L
