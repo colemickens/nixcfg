@@ -17,6 +17,7 @@ let
 in
 {
   imports = [
+    ./host-color.nix
     ./nix.nix
     ./ssh.nix
   ];
@@ -29,11 +30,6 @@ in
       defaultNetworking = enabledByDefault "the default systemd-networkd configuration";
       useZfs = enabledByDefault "ZFS in the initrd and periodic trim and scrubbing";
       autoHostId = enabledByDefault "automatic host ID generation from the hostname";
-      hostColor = lib.mkOption {
-        type = lib.types.str;
-        default = "cyan";
-        description = "this is used as a hostname-hint-accent in zellij/waybar/shell prompts";
-      };
     };
   };
 

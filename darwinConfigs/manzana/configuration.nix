@@ -1,7 +1,6 @@
 {
   inputs,
   pkgs,
-  lib,
   config,
   ...
 }:
@@ -12,6 +11,7 @@
 
     inputs.sops-nix.darwinModules.sops
 
+    ../../mixins/host-color.nix
     ../../mixins/security.nix
 
     ../../mixins/bat.nix
@@ -28,15 +28,6 @@
 
     ../../profiles/addon-devtools.nix
   ];
-  options = {
-    nixcfg.common = {
-      hostColor = lib.mkOption {
-        type = lib.types.str;
-        default = "cyan";
-        description = "this is used as a hostname-hint-accent in zellij/waybar/shell prompts";
-      };
-    };
-  };
 
   config = {
     nixcfg.common.hostColor = "magenta";
