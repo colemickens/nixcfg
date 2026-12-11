@@ -5,13 +5,9 @@
   ...
 }:
 
-# includes ci devshell nativeBuildInputs - see bottom
 {
   imports = [
-    inputs.home-manager.nixosModules.default # "home-manager"
-    ./core.nix # (common + bottom,ssh,sshd,tailscale)
-    ./hm.nix
-
+    ./core.nix
     ./commands.nix
 
     ../mixins/aria2.nix
@@ -23,7 +19,6 @@
     ../mixins/direnv.nix
     ../mixins/gh.nix
     ../mixins/git.nix
-    ../mixins/gpg-agent.nix
     ../mixins/jujutsu.nix
     ../mixins/mitos.nix
     ../mixins/nushell.nix
@@ -39,11 +34,8 @@
 
     programs.bandwhich.enable = true;
 
-    services.dbus.packages = [ pkgs.dconf ];
-    nix.extraOptions = ''
-      keep-outputs = true
-      keep-derivations = true
-    '';
+    nix.settings.keep-outputs = true;
+
     home-manager = {
       users.cole =
         { pkgs, ... }@hm:
@@ -58,19 +50,11 @@
             "${hm.config.home.sessionVariables.PARALLEL_HOME}/will-cite".text = "";
             "${hm.config.home.sessionVariables.PARALLEL_HOME}/runs-without-willing-to-cite".text = "10";
           };
-          programs = {
-            home-manager.enable = true;
-            gpg.enable = true;
-            ssh.enable = true;
-          };
 
           xdg.configFile."gdb/gdbinit".text = ''
             set auto-load safe-path /nix/store
           '';
 
-          programs = {
-            git.enable = true;
-          };
           home.packages = lib.mkMerge [
             (lib.mkIf (pkgs.stdenv.hostPlatform.system == "x86_64-linux") (
               with pkgs;
@@ -80,13 +64,6 @@
                 zenith
               ]
             ))
-            (lib.mkIf (pkgs.stdenv.hostPlatform.system == "aarch_64-linux") (
-              with pkgs;
-              [
-                # aarch64-linux only
-              ]
-            ))
-            # ++ inputs.self.devShells.${pkgs.stdenv.hostPlatform.system}.ci.nativeBuildInputs
             (with pkgs; [
               # yolo
               appimage-run
@@ -127,7 +104,6 @@
 
               hyperfine
 
-              erdtree
               msedit
 
               age # need age (Age-keygen can do priv->pub)
@@ -167,8 +143,6 @@
               wget
               curl
               rsync
-              wget
-              curl
               jq
               openssh
               watchexec
