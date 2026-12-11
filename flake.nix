@@ -61,6 +61,9 @@
     gpui-shell.inputs."nixpkgs".follows = "nixos-unstable";
     cardwire.url = "github:OpenGamingCollective/cardwire";
     cardwire.inputs."nixpkgs".follows = "nixos-unstable";
+    # keep denial's nixpkgs pin to preserve the denial.cachix.org engine cache key
+    # pinned to v0.6.10 (newest rev whose denial-flutter-engine-raw is cached on denial.cachix.org)
+    denial.url = "github:denialwm/denial/21c042b830bc298f96a570dc20cdecbcecefd040";
 
     # bootvine
     bootvine.url = "git+https://codeberg.org/wvhulle/bootvine";

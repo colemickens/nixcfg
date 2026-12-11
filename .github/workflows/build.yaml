@@ -33,9 +33,9 @@ jobs:
     - uses: "DeterminateSystems/determinate-nix-action@main"
       with:
         extra-conf: |
-          extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
-          extra-substituters = https://cache.cum.navy https://cache.numtide.com
-          extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com
+          extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= denial.cachix.org-1:wd8YTnvPmugFrtdMJWtR1XdVknR3/g2nmBJkT+vAruo=
+          extra-substituters = https://cache.cum.navy https://cache.numtide.com https://denial.cachix.org
+          extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com https://denial.cachix.org
           extra-experimental-features = auto-allocate-uids cgroups
           auto-allocate-uids = true
           use-cgroups = true

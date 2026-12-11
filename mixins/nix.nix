@@ -29,12 +29,15 @@
         use-xdg-base-directories = true;
         extra-trusted-public-keys = [
           "colemickens.cachix.org-1:bNrJ6FfMREB4bd4BOjEN85Niu8VcPdQe4F4KxVsb/I4="
+          "denial.cachix.org-1:wd8YTnvPmugFrtdMJWtR1XdVknR3/g2nmBJkT+vAruo="
         ];
         extra-substituters = [
           "https://colemickens.cachix.org"
+          "https://denial.cachix.org"
         ];
         extra-trusted-substituters = [
           "https://colemickens.cachix.org"
+          "https://denial.cachix.org"
         ];
         trusted-users = [
           "@wheel"

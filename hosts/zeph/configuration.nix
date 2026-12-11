@@ -76,6 +76,13 @@ in
         nixcfg.desktop.cosmic.enable = false;
         nixcfg.desktop.tidewm-gpui-shell.enable = true;
       };
+      denial.configuration = {
+        imports = [
+          ../../profiles/gui-denial.nix
+        ];
+        nixcfg.desktop.cosmic.enable = false;
+        nixcfg.desktop.denial.enable = true;
+      };
     };
 
     nix = {
