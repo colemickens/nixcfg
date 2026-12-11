@@ -6,12 +6,25 @@
   ...
 }:
 
+let
+  cfg = config.nixcfg.desktop.wayland;
+in
 {
   imports = [
-    ./gui.nix
     inputs.cardwire.nixosModules.default
   ];
-  config = {
+
+  options = {
+    nixcfg.desktop.wayland = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to enable common Wayland desktop settings and packages.";
+      };
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
     services.cardwire.enable = false;
 
     programs = {

@@ -10,21 +10,19 @@ let
   cfg = config.nixcfg.desktop.cosmic;
 in
 {
-  imports = [
-    ./gui-wayland.nix
-  ];
-
   options = {
     nixcfg.desktop.cosmic = {
       enable = lib.mkOption {
         type = lib.types.bool;
-        default = true;
+        default = false;
         description = "Whether to enable the Cosmic desktop environment profile.";
       };
     };
   };
 
   config = lib.mkIf cfg.enable {
+    nixcfg.desktop.wayland.enable = lib.mkDefault true;
+
     nixpkgs.overlays = (lib.mkIf (inputs ? "cosmic-nightly") [
       inputs.cosmic-nightly.overlays.default
     ]);

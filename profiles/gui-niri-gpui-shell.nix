@@ -12,11 +12,6 @@ let
   gpuiShellPkg = inputs.gpui-shell.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
-  imports = [
-    ./gui-wayland.nix
-    ../mixins/greetd.nix
-  ];
-
   options = {
     nixcfg.desktop.niri-gpui-shell = {
       enable = lib.mkOption {
@@ -28,6 +23,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    nixcfg.desktop.wayland.enable = lib.mkDefault true;
+    nixcfg.desktop.greetd.enable = lib.mkDefault true;
+
     programs.niri = {
       enable = true;
       package = niriPkg;

@@ -17,7 +17,7 @@ in
   imports = [
     ../../mixins/security.nix
 
-    ../../profiles/gui-cosmic.nix
+    ../../profiles/gui.nix
 
     # ../../profiles/addon-asus.nix
     ../../profiles/addon-devtools.nix
@@ -61,25 +61,18 @@ in
 
     nixcfg.common.hostColor = "magenta";
 
+    nixcfg.desktop.cosmic.enable = lib.mkDefault true;
+
     specialisation = {
       niri-gpui-shell.configuration = {
-        imports = [
-          ../../profiles/gui-niri-gpui-shell.nix
-        ];
         nixcfg.desktop.cosmic.enable = false;
         nixcfg.desktop.niri-gpui-shell.enable = true;
       };
       tidewm-gpui-shell.configuration = {
-        imports = [
-          ../../profiles/gui-tidewm-gpui-shell.nix
-        ];
         nixcfg.desktop.cosmic.enable = false;
         nixcfg.desktop.tidewm-gpui-shell.enable = true;
       };
       denial.configuration = {
-        imports = [
-          ../../profiles/gui-denial.nix
-        ];
         nixcfg.desktop.cosmic.enable = false;
         nixcfg.desktop.denial.enable = true;
       };

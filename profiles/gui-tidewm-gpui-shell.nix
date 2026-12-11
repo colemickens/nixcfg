@@ -21,8 +21,6 @@ let
 in
 {
   imports = [
-    ./gui-wayland.nix
-    ../mixins/greetd.nix
     inputs.tidewm.nixosModules.default
   ];
 
@@ -37,6 +35,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    nixcfg.desktop.wayland.enable = lib.mkDefault true;
+    nixcfg.desktop.greetd.enable = lib.mkDefault true;
+
     programs.tidewm = {
       enable = true;
       package = tidewmPkg;

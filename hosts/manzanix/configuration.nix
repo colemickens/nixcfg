@@ -13,7 +13,7 @@
     # inputs.aurora.nixosModules.image
     inputs.aurora.nixosModules.installed
 
-    ../../profiles/gui-niri-gpui-shell.nix
+    ../../profiles/gui.nix
     ../../profiles/addon-devtools.nix
     ../../profiles/user-cole.nix
 
@@ -21,7 +21,7 @@
 
     ./unfree.nix
 
-    # inputs.bootvine.nixosModules.default
+    inputs.bootvine.nixosModules.default
   ];
 
   config = {

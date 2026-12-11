@@ -10,8 +10,6 @@ let
 in
 {
   imports = [
-    ./gui-wayland.nix
-    ../mixins/greetd.nix
     inputs.denial.nixosModules.default
   ];
 
@@ -26,6 +24,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    nixcfg.desktop.wayland.enable = lib.mkDefault true;
+    nixcfg.desktop.greetd.enable = lib.mkDefault true;
+
     programs.denial = {
       enable = true;
       plugins.enable = true;

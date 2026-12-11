@@ -5,6 +5,13 @@
     ./interactive.nix # includes core.nix (which imports hm)
     ./commands-gui.nix
 
+    ./gui-wayland.nix
+    ./gui-cosmic.nix
+    ./gui-denial.nix
+    ./gui-niri-gpui-shell.nix
+    ./gui-tidewm-gpui-shell.nix
+
+    ../mixins/greetd.nix
     ../mixins/hw-steelseries-aerox3.nix
 
     ../mixins/fonts.nix
