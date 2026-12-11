@@ -175,7 +175,7 @@
           let
             nativeHosts = lib.filterAttrs (_: host: host.system == system) hosts;
             linuxChecks = lib.mapAttrs' (
-              name: host: lib.nameValuePair "toplevel-${name}" (mkHost name host).config.system.build.toplevel
+              name: _: lib.nameValuePair "toplevel-${name}" toplevels.${name}
             ) nativeHosts;
             darwinChecks = lib.optionalAttrs (system == darwinSystem) (
               lib.mapAttrs' (
