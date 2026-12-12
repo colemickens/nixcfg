@@ -53,11 +53,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797033099,
-        "narHash": "sha256-fPMiEk4uU6uM97HzFc45xSGOPARU5mzYOLlHEutIS7w=",
+        "lastModified": 1797068677,
+        "narHash": "sha256-vdRV4FghYkmENA6Q1er1ZkwOdybhHlsOtx4owgDgoow=",
         "owner": "lambda-symbolics",
         "repo": "autolith",
-        "rev": "37aab45003a7eb99e60a61aee9c6e6409bf3332d",
+        "rev": "fb10319363f002b0587d34694461193efbc960d9",
         "type": "github"
       },
       "original": {
@@ -114,11 +114,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797016715,
-        "narHash": "sha256-dD7OrIKohcZRRXOFkHpjH0sScUyzXPT+4DCqtXldBRE=",
+        "lastModified": 1797065457,
+        "narHash": "sha256-u9kTqWlbUrHdi/qwEp2+iMcmJsEhSw79CnUDdCF50nc=",
         "ref": "refs/heads/main",
-        "rev": "b35dd1b4ecfb2b2939098bb08e14168b333fc997",
-        "revCount": 221,
+        "rev": "35cfff6f77af4af4f3eed4501d0b4312512b4d43",
+        "revCount": 229,
         "type": "git",
         "url": "https://codeberg.org/wvhulle/bootvine"
       },
@@ -1131,11 +1131,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797009640,
-        "narHash": "sha256-3jbA3v7m7aqz5elVPzOJExLTrWJLvTkOHFQhd78FIe4=",
+        "lastModified": 1797068575,
+        "narHash": "sha256-pOAYnXSXRYg22drmQBYKtBlv7U3j5I7DnIbU0stCitE=",
         "owner": "mitos-editor",
         "repo": "mitos",
-        "rev": "d193f509023f35608f1d94256ac0e11111da48fd",
+        "rev": "45a759172ac47d4958940565520f4fa62424df00",
         "type": "github"
       },
       "original": {
