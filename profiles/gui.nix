@@ -12,7 +12,6 @@
 
     ./gui-wayland.nix
     ./gui-cosmic.nix
-    ./gui-denial.nix
     ./gui-gpui-shell.nix
     ./gui-biri-gpui-shell.nix
     ./gui-tidewm-gpui-shell.nix
@@ -31,7 +30,6 @@
       "cosmic"
       "biri"
       "tidewm"
-      "denial"
     ];
     default = "cosmic";
     description = "Desktop session for this system or specialisation.";

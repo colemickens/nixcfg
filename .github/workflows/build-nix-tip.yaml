@@ -34,9 +34,9 @@ jobs:
     - uses: "DeterminateSystems/determinate-nix-action@main"
       with:
         extra-conf: |
-          extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= denial.cachix.org-1:wd8YTnvPmugFrtdMJWtR1XdVknR3/g2nmBJkT+vAruo= symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI= ci.chakany.systems-1:ddcAi38+Jg66LGr9n74yz4Qb5iBTRdBxMWk6exKKJyc=
-          extra-substituters = https://cache.cum.navy https://cache.numtide.com https://denial.cachix.org https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache
-          extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com https://denial.cachix.org https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache
+          extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI= ci.chakany.systems-1:ddcAi38+Jg66LGr9n74yz4Qb5iBTRdBxMWk6exKKJyc=
+          extra-substituters = https://cache.cum.navy https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache
+          extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache
     - name: Upgrade determinate-nixd to latest
       run: |
         sudo determinate-nixd upgrade --tools branch/main --daemon branch/main

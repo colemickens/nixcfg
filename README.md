@@ -11,7 +11,7 @@ live in one [flake](flake.nix). I use [Determinate Nix](https://docs.determinate
 
 | Host | Platform | Configuration |
 | --- | --- | --- |
-| [zeph](hosts/zeph/configuration.nix) | `x86_64-linux` | ASUS Zephyrus G14, COSMIC by default, with Biri, TideWM, and Denial specialisations |
+| [zeph](hosts/zeph/configuration.nix) | `x86_64-linux` | ASUS Zephyrus G14, COSMIC by default, with Biri and TideWM specialisations |
 | [raisin](hosts/raisin/configuration.nix) | `x86_64-linux` | Headless Lenovo Yoga Slim 7 Pro running Syncthing and Tailscale |
 | [manzanix](hosts/manzanix/configuration.nix) | `aarch64-linux` | Apple silicon running NixOS with Aurora, Biri by default, with COSMIC and TideWM specialisations |
 | [manzana](darwinConfigs/manzana/configuration.nix) | `aarch64-darwin` | macOS managed by [nix-darwin](https://github.com/nix-darwin/nix-darwin) |
@@ -79,7 +79,7 @@ Tailscale login.
 
 ### Desktop sessions
 
-`nixcfg.desktop.session` selects one of `cosmic`, `biri`, `tidewm`, or `denial`.
+`nixcfg.desktop.session` selects one of `cosmic`, `biri`, or `tidewm`.
 The GUI profile defaults to COSMIC. Biri and TideWM both use GPUI Shell.
 Use `lib.mkDefault` for a host preference so each specialisation can override it.
 For example, Manzanix boots into Biri and offers two alternatives in the boot menu.

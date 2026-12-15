@@ -64,7 +64,6 @@ in
     specialisation = {
       biri-gpui-shell.configuration.nixcfg.desktop.session = "biri";
       tidewm-gpui-shell.configuration.nixcfg.desktop.session = "tidewm";
-      denial.configuration.nixcfg.desktop.session = "denial";
     };
 
     nix = {
