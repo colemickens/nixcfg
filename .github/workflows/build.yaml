@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-        - "namespace-profile-default;container.privileged=true;container.host-pid-namespace=true"
-        - "namespace-profile-arm64-big;container.privileged=true;container.host-pid-namespace=true"
+        - "ubuntu-26.04"
+        - "ubuntu-26.04-arm"
         - "macos-26"
     runs-on: ${{ matrix.runner }}
     steps:
@@ -46,4 +46,19 @@ jobs:
       run: |
         set -x; set -euo pipefail
         ulimit -a
-        nix flake check --print-out-paths --keep-going --build-all -L
+        nix flake check \
+          --print-out-paths --keep-going --build-all -L
+    - name: build + cache (-j2)
+      if: ${{ success() || failure() }}
+      run: |
+        set -x; set -euo pipefail
+        ulimit -a
+        nix flake check -j2 \
+          --print-out-paths --keep-going --build-all -L
+    - name: build + cache (-j1)
+      if: ${{ success() || failure() }}
+      run: |
+        set -x; set -euo pipefail
+        ulimit -a
+        nix flake check -j1 \
+          --print-out-paths --keep-going --build-all -L
