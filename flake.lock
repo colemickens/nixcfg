@@ -409,25 +409,25 @@
     "determinate-nixd-aarch64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-lJ0W1KVenytKzihlWoT44yvyayCSfGIMHnOrPCqYIKk=",
+        "narHash": "sha256-YH9tcpDK/7NMWr9jBm1Tla0nCp9HxJ2uxDJ4fxq5HH4=",
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/aarch64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/rev/4f488352eed339739805be6c070d4d753869b762/aarch64-linux"
       },
       "original": {
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/aarch64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/rev/4f488352eed339739805be6c070d4d753869b762/aarch64-linux"
       }
     },
     "determinate-nixd-x86_64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-I6x5OlnJoaR66t9Qi2Cbub7xG5SxMtfktR548SrrM7o=",
+        "narHash": "sha256-34xLNCN5VPzFIS54ckdOg5x59sClL/nhAvT9ojDmXmQ=",
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/x86_64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/rev/4f488352eed339739805be6c070d4d753869b762/x86_64-linux"
       },
       "original": {
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/x86_64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/rev/4f488352eed339739805be6c070d4d753869b762/x86_64-linux"
       }
     },
     "devenv": {

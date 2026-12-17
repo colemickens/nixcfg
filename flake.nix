@@ -33,6 +33,16 @@
 
     # determinate
     determinate.url = "github:DeterminateSystems/determinate";
+    # dogfood determinate-nixd main (zeph, raisin, manzanix). pinned by rev, since
+    # branch/main is mutable and breaks the locked hash whenever main moves
+    determinate.inputs."determinate-nixd-x86_64-linux" = {
+      url = "https://install.determinate.systems/determinate-nixd/rev/4f488352eed339739805be6c070d4d753869b762/x86_64-linux";
+      flake = false;
+    };
+    determinate.inputs."determinate-nixd-aarch64-linux" = {
+      url = "https://install.determinate.systems/determinate-nixd/rev/4f488352eed339739805be6c070d4d753869b762/aarch64-linux";
+      flake = false;
+    };
 
     # microvm
     microvm.url = "github:microvm-nix/microvm.nix";
