@@ -9,5 +9,6 @@ jobs:
       id-token: "write"
       contents: "read"
     uses: ./.github/workflows/build.yaml
+    secrets: inherit
     with:
       runner: "ubuntu-26.04"

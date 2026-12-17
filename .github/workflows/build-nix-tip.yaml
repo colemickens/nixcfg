@@ -30,6 +30,27 @@ jobs:
     - uses: actions/checkout@v7.0.1
       with:
         ref: ${{ env.GIT_REF }}
+    - name: Check Tailscale OIDC secrets
+      id: tailscale-check
+      env:
+        TS_OIDC_CLIENT_ID: ${{ secrets.TS_OIDC_CLIENT_ID }}
+        TS_OIDC_AUDIENCE: ${{ secrets.TS_OIDC_AUDIENCE }}
+      run: |
+        if [ -n "$TS_OIDC_CLIENT_ID" ] && [ -n "$TS_OIDC_AUDIENCE" ]; then
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::Skipping Tailscale login: TS_OIDC_CLIENT_ID and/or TS_OIDC_AUDIENCE secrets are not set. Run .github/setup-tailscale-oidc.sh to configure them."
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Tailscale
+      if: steps.tailscale-check.outputs.configured == 'true'
+      # only needed to export traces, so don't fail the build over it
+      continue-on-error: true
+      uses: tailscale/github-action@v4.4.0
+      with:
+        oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+        audience: ${{ secrets.TS_OIDC_AUDIENCE }}
+        tags: tag:ci
     - uses: wimpysworld/nothing-but-nix@v12
     - uses: "DeterminateSystems/determinate-nix-action@main"
       with:
