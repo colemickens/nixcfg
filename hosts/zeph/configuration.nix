@@ -19,6 +19,7 @@ in
 
     ../../profiles/gui.nix
 
+    ../../profiles/addon-aidev.nix
     # ../../profiles/addon-asus.nix
     ../../profiles/addon-devtools.nix
     ../../profiles/addon-gaming.nix
