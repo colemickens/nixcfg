@@ -10,27 +10,32 @@ workflows:
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
         - 'namespacelabs/breakpoint-action@v0.0.16'
+        - 'tailscale/github-action@v4.4.0'
         - 'wimpysworld/nothing-but-nix@v12'
     '.github/workflows/build-x86_64-linux.yaml': []
     '.github/workflows/build.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
+        - 'tailscale/github-action@v4.4.0'
     '.github/workflows/next.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
+        - 'tailscale/github-action@v4.4.0'
         - 'webfactory/ssh-agent@v0.10.0'
     '.github/workflows/risky-dev.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
         - 'namespacelabs/breakpoint-action@v0.0.16'
+        - 'tailscale/github-action@v4.4.0'
     '.github/workflows/risky.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
         - 'namespacelabs/breakpoint-action@v0.0.16'
+        - 'tailscale/github-action@v4.4.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -64,6 +69,11 @@ dependencies:
         commit: 'sha1-42756f7452b9439d0365b7e087b2c364f54209c6'
         owner_id: 1439172
         repo_id: 757239631
+    'tailscale/github-action@v4.4.0':
+        ref: 'v4.4.0'
+        commit: 'sha1-064b10558093f38325e838ddea35486bdc6b1d5c'
+        owner_id: 48932923
+        repo_id: 360548653
     'webfactory/ssh-agent@v0.10.0':
         ref: 'v0.10.0'
         commit: 'sha1-e83874834305fe9a4a2997156cb26c5de65a8555'
