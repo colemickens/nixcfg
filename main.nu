@@ -11,9 +11,9 @@ def "main deploy" [ host: string ] {
   print -e $"(char nl)"
 }
 
-def "main selfup" [] {
+def "main selfup" [verb: string] {
   sudo nix build --accept-flake-config --profile "/nix/var/nix/profiles/system" $".#toplevels.(^hostname | str trim)"
-  sudo ./result/bin/switch-to-configuration boot
+  sudo ./result/bin/switch-to-configuration $verb
 }
 
 def "main darwinup" [] {
