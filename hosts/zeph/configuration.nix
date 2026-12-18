@@ -63,8 +63,8 @@ in
     nixcfg.common.hostColor = "magenta";
 
     specialisation = {
-      biri-gpui-shell.configuration.nixcfg.desktop.session = "biri";
-      tidewm-gpui-shell.configuration.nixcfg.desktop.session = "tidewm";
+      biri.configuration.nixcfg.desktop.session = "biri";
+      tidewm.configuration.nixcfg.desktop.session = "tidewm";
     };
 
     nix = {
