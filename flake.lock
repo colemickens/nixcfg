@@ -53,11 +53,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797465185,
-        "narHash": "sha256-a/93PRmBqKi/s4Qmc0aUiEJOYKwuIULEzeSvBmalHlo=",
+        "lastModified": 1797597475,
+        "narHash": "sha256-0uym3/D2zrxIfRZBl2RRk7gFg32GqI5h8vsHDkjDjfQ=",
         "owner": "lambda-symbolics",
         "repo": "autolith",
-        "rev": "4f3ddeb963b3cf4bec9132de438bdc01599321ba",
+        "rev": "12038c8d02641ed13495932e0ee7403648825b68",
         "type": "github"
       },
       "original": {
@@ -725,11 +725,11 @@
         "zon2nix": "zon2nix"
       },
       "locked": {
-        "lastModified": 1797439596,
-        "narHash": "sha256-L95ybWbqL/5AwegN2ONuE6BZat6peO048pGHaHiHpAI=",
+        "lastModified": 1797592095,
+        "narHash": "sha256-ZI7uxNlddFiXdC5DdUR0vRTQSCaxPGaD37GOvKKWroA=",
         "owner": "ghostty-org",
         "repo": "ghostty",
-        "rev": "86836ac85f02af3443454f0731b176b1b73211bf",
+        "rev": "2b913a8b7ff2c81b557519511e8b2549bc4b0092",
         "type": "github"
       },
       "original": {
@@ -1013,11 +1013,11 @@
         "systems": "systems_4"
       },
       "locked": {
-        "lastModified": 1797472437,
-        "narHash": "sha256-01MX8TI+zmWkrZGW/Ee6atlPawGIHoHQ7neg0M62prA=",
+        "lastModified": 1797610001,
+        "narHash": "sha256-ZnAxWqbs/KZ4sOUOq0arJQSE5UQQpK35IGrSXuBfu/w=",
         "owner": "colemickens",
         "repo": "llm-agents.nix",
-        "rev": "4bbee44ce46cf217567b336474f76e3c5cb7d51a",
+        "rev": "105bf105fc46dd28dad36cf83e2621840e785d62",
         "type": "github"
       },
       "original": {
@@ -1054,11 +1054,11 @@
         "spectrum": "spectrum"
       },
       "locked": {
-        "lastModified": 1797352853,
-        "narHash": "sha256-z6iS3gawT+X1deq0xGuvsC/CPSCrfWxQ0pFCUDlQHuU=",
+        "lastModified": 1797609489,
+        "narHash": "sha256-H2MTAnCg0ecyRrriZ/UvtreedaiS6qh+MiV72o62284=",
         "owner": "microvm-nix",
         "repo": "microvm.nix",
-        "rev": "c6b40aba8af7524390a4010e403786e6215ac9e6",
+        "rev": "030f2256cafaefee7b3545829b563a4ac86244dc",
         "type": "github"
       },
       "original": {
@@ -1074,11 +1074,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797369612,
-        "narHash": "sha256-4D/0QIZ3WcznlPClJDXn0xrIbxMyHS/WtsUE/yfdyUw=",
+        "lastModified": 1797544864,
+        "narHash": "sha256-HYG0moCrn1B95bwsAzaOIWBX5r3BJmBNYJCdffPUMDw=",
         "owner": "mitos-editor",
         "repo": "mitos",
-        "rev": "275ad505b58765a563e3be526eb98048b47d648c",
+        "rev": "c70b700285c78a0f9e9f3b7789ba50938c0f2736",
         "type": "github"
       },
       "original": {
@@ -1264,11 +1264,11 @@
     },
     "nixos-unstable": {
       "locked": {
-        "lastModified": 1797472411,
-        "narHash": "sha256-PB/jzxxxHEtCFy+YjstivUYSIbOkm8UrCZbll3bz110=",
+        "lastModified": 1797609987,
+        "narHash": "sha256-8A78ACNQUvcRGyNfVt3QmUjTyLhaJQF0BnyweTpNj/0=",
         "owner": "colemickens",
         "repo": "nixpkgs",
-        "rev": "739b8dbcfdd5e73a1f5c199395b2149773b72811",
+        "rev": "6763341d689048eedfb6b491c46c3c2bff9134d9",
         "type": "github"
       },
       "original": {
@@ -1328,11 +1328,11 @@
     },
     "nixpkgs-riscv": {
       "locked": {
-        "lastModified": 1797472411,
-        "narHash": "sha256-uFRzQNz/vN5xFf925ReDf90oAsOM2V2eb/d9BeOSKLg=",
+        "lastModified": 1797609987,
+        "narHash": "sha256-64oTvd8NvqvR7e520lDZxB1mIX7DSHCacCkEmFF/Jng=",
         "owner": "colemickens",
         "repo": "nixpkgs",
-        "rev": "7d045ea7ce527618f863d2aea10e346923ffbf8a",
+        "rev": "dbc782d6bf25ba165ddb3996afb381a2b6ce73f2",
         "type": "github"
       },
       "original": {
@@ -1361,11 +1361,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1797472411,
-        "narHash": "sha256-u3cHXYVwhgx5ziAPukQeJhDZiXA3Avt4nkyTb2/qPKA=",
+        "lastModified": 1797609987,
+        "narHash": "sha256-elijtTVtAMrOIencV4BylKsen0iLXEPDqrvhT4tDkRM=",
         "owner": "colemickens",
         "repo": "nixpkgs",
-        "rev": "1e0b52f594f7288e4a68db2e34f73ce3ae57ad22",
+        "rev": "dde8dd71b60bf5abef5b825b5ece1bc383bc0c2b",
         "type": "github"
       },
       "original": {
