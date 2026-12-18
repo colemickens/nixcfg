@@ -31,7 +31,7 @@
       "biri"
       "tidewm"
     ];
-    default = "cosmic";
+    default = "biri";
     description = "Desktop session for this system or specialisation.";
   };
 
