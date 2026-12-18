@@ -19,6 +19,15 @@ in
     ];
 
     home-manager.users.cole = {
+      home.pointerCursor = {
+        enable = true;
+        name = "macOS-White";
+        package = pkgs.apple-cursor;
+        size = 24;
+        gtk.enable = true;
+        x11.enable = true;
+      };
+
       services.wpaperd = {
         enable = true;
         settings.default.path = pkgs.fetchurl {
