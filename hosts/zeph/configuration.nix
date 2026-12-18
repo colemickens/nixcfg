@@ -62,9 +62,10 @@ in
 
     nixcfg.common.hostColor = "magenta";
 
+    nixcfg.desktop.session = lib.mkDefault "tidewm";
     specialisation = {
       biri.configuration.nixcfg.desktop.session = "biri";
-      tidewm.configuration.nixcfg.desktop.session = "tidewm";
+      cosmic.configuration.nixcfg.desktop.session = "cosmic";
     };
 
     nix = {
