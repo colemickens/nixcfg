@@ -56,6 +56,11 @@
           "cole"
           "@admin"
         ];
+        # /nix is a case-sensitive APFS volume, so the macOS default
+        # (rename case-colliding files to `name~nix~case~hack~N`) only
+        # corrupts Linux paths: the builder VM and 9p-shared guests see the
+        # renamed files as-is.
+        use-case-hack = false;
       };
       determinateNixd = {
         builder = {
