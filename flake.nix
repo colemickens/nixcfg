@@ -65,7 +65,7 @@
     biri.inputs."nixpkgs".follows = "nixos-unstable";
     tidewm.url = "github:Fi3w0/TideWM";
     tidewm.inputs."nixpkgs".follows = "nixos-unstable";
-    gpui-shell.url = "github:andre-brandao/gpui-shell";
+    gpui-shell.url = "github:colemickens/gpui-shell?ref=colemickens/main";
     gpui-shell.inputs."nixpkgs".follows = "nixos-unstable";
     cardwire.url = "github:OpenGamingCollective/cardwire";
     cardwire.inputs."nixpkgs".follows = "nixos-unstable";
