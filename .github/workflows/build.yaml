@@ -46,11 +46,12 @@ jobs:
       run: |
         set -x; set -euo pipefail
         ulimit -a
-        # hosted Linux runners (4 vCPU / 16GB) lose the runner when two big
-        # builds (e.g. both FEX mesas) each run ninja across every core
+        # hosted Linux runners (4 vCPU / 16GB) keep losing the runner; cap
+        # parallelism there while we find out why
+        # macOS bash 3.2 treats an empty array as unbound under set -u
         limits=()
         if [[ "${RUNNER_OS}" == "Linux" ]]; then
           limits=(--max-jobs 2 --cores 2)
         fi
-        nix flake check "${limits[@]}" \
+        nix flake check ${limits[@]+"${limits[@]}"} \
           --print-out-paths --keep-going --build-all -L
