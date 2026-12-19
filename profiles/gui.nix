@@ -128,7 +128,6 @@
           brightnessctl
           evince
           freerdp
-          pinta
           krita
 
           zed-editor
