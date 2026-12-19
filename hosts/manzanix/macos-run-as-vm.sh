@@ -208,7 +208,11 @@ qemu_args=(
   -drive "if=pflash,format=raw,unit=0,readonly=on,file=$fw_code"
   -drive "if=pflash,format=raw,unit=1,file=$fw_vars"
 
-  -device virtio-gpu-pci
+  # ramfb, not virtio-gpu: the firmware's framebuffer survives into Linux,
+  # where the built-in simpledrm keeps drawing on it. virtio_gpu is a module
+  # missing from the initrd, so with virtio-gpu the screen goes dark at boot
+  # and hides the LUKS prompt.
+  -device ramfb
   -display cocoa
   -device qemu-xhci
   -device usb-kbd
