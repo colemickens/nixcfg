@@ -13,6 +13,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
+        - 'wimpysworld/nothing-but-nix@v12'
     '.github/workflows/next.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
