@@ -1,0 +1,20 @@
+--- a/common/utils/device-size.c	2026-12-18 22:37:19
++++ b/common/utils/device-size.c	2026-12-18 22:37:19
+@@ -110,8 +110,15 @@
+   /* Apple Darwin */
+ #ifdef DKIOCGETBLOCKCOUNT
+   if (ioctl (fd, DKIOCGETBLOCKCOUNT, &u64) >= 0) {
+-    u64 <<= 9;
+-    return u64;
++    /* The count is in device blocks, which are not always 512 bytes:
++     * Apple Silicon internal NVMe uses 4096-byte blocks.
++     */
++    uint32_t blksize = 512;
++#ifdef DKIOCGETBLOCKSIZE
++    if (ioctl (fd, DKIOCGETBLOCKSIZE, &blksize) == -1)
++      blksize = 512;
++#endif
++    return u64 * blksize;
+   }
+ #endif
+ 

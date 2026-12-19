@@ -1,0 +1,47 @@
+--- a/plugins/partitioning/partitioning.c	2026-12-18 23:02:33
++++ b/plugins/partitioning/partitioning.c	2026-12-18 23:02:33
+@@ -91,6 +91,10 @@
+ /* Used to generate random unique partition GUIDs for GPT. */
+ static struct random_state random_state;
+ 
++/* guid= sets the unique partition GUID of the next file only. */
++static char next_guid[16];
++static bool have_next_guid = false;
++
+ static void
+ partitioning_load (void)
+ {
+@@ -162,8 +166,14 @@
+      * the file structure because it must be the same across primary
+      * and secondary PT entries.
+      */
+-    for (i = 0; i < 16; ++i)
+-      file.guid[i] = xrandom (&random_state) & 0xff;
++    if (have_next_guid) {
++      memcpy (file.guid, next_guid, sizeof next_guid);
++      have_next_guid = false;
++    }
++    else {
++      for (i = 0; i < 16; ++i)
++        file.guid[i] = xrandom (&random_state) & 0xff;
++    }
+ 
+     if (files_append (&the_files, file) == -1) {
+       err = errno;
+@@ -217,9 +227,16 @@
+     if (ascii_strcasecmp (value, "default") == 0)
+       parse_guid (DEFAULT_TYPE_GUID, type_guid);
+     else if (parse_guid (value, type_guid) == -1) {
++      nbdkit_error ("could not validate GUID: %s", value);
++      return -1;
++    }
++  }
++  else if (strcmp (key, "guid") == 0) {
++    if (parse_guid (value, next_guid) == -1) {
+       nbdkit_error ("could not validate GUID: %s", value);
+       return -1;
+     }
++    have_next_guid = true;
+   }
+   else {
+     nbdkit_error ("unknown parameter '%s'", key);
