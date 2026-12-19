@@ -52,6 +52,19 @@ jobs:
         limits=()
         if [[ "${RUNNER_OS}" == "Linux" ]]; then
           limits=(--max-jobs 2 --cores 2)
+          # sample memory/disk/load every 30s so a runner death leaves a trail
+          (
+            set +x
+            while sleep 30; do
+              echo "[diag] $(date -u +%T)" \
+                "mem: $(free -m | awk '/^Mem:/ {print $3"/"$2"M used, "$7"M avail"}')" \
+                "swap: $(free -m | awk '/^Swap:/ {print $3"/"$2"M"}')" \
+                "root: $(df -h --output=avail / | tail -1 | tr -d ' ') free" \
+                "load: $(cut -d' ' -f1-3 /proc/loadavg)"
+              sudo dmesg -T 2>/dev/null \
+                | grep -iE 'oom|killed process' | tail -3 | sed 's/^/[diag] /' || true
+            done
+          ) &
         fi
         nix flake check ${limits[@]+"${limits[@]}"} \
           --print-out-paths --keep-going --build-all -L
