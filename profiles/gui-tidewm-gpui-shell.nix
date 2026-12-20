@@ -49,6 +49,8 @@ in
               tile_proportion = 0.5
               center_focused = never
               preset_widths = [0.33333, 0.5, 0.66667]
+              gesture_distance = 1200
+              gesture_invert = true
           }
 
           output "Thermotrex Corporation TL140ADXP01 Unknown" {
@@ -63,8 +65,10 @@ in
                   tap_to_click = true
                   natural_scroll = true
                   click_method = clickfinger
+                  scroll_method = two-finger
                   disable_while_typing = true
                   middle_emulation = true
+                  workspace_swipe_fingers = 3
               }
           }
 
