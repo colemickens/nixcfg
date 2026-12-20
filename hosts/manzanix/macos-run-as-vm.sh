@@ -32,11 +32,14 @@
 # is on an internal disk, has the expected type and size, is not mounted by
 # macOS, and is not held open by any process; any mismatch aborts.
 #
-# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw]
+# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb]
 #   --dry-run   run every check, print the command, and exit without
 #               starting nbdkit or QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
 #               `nixos-rebuild switch` in the guest to reinstall GRUB)
+#   --ramfb     use a ramfb display instead of virtio-gpu, for generations
+#               whose initrd lacks virtio_gpu (the screen goes dark at boot
+#               and hides the LUKS prompt)
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
 #              QEMU (path to a qemu-system-aarch64) and NBDKIT (path to
@@ -68,10 +71,12 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 dry_run=0
 esp_rw=0
+ramfb=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     --esp-rw) esp_rw=1 ;;
+    --ramfb) ramfb=1 ;;
     -h | --help)
       sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
@@ -200,6 +205,16 @@ machine_args=(
   -m "$MEM"
 )
 
+# virtio-gpu needs virtio_gpu in the initrd (configuration.nix): the
+# firmware's framebuffer stops being shown once Linux starts, and simpledrm
+# keeps drawing on it. ramfb's framebuffer survives into Linux, so simpledrm
+# works there with no module.
+if [[ $ramfb -eq 1 ]]; then
+  display_dev=ramfb
+else
+  display_dev=virtio-gpu-pci
+fi
+
 qemu_args=(
   -name manzanix
   "${machine_args[@]}"
@@ -208,11 +223,7 @@ qemu_args=(
   -drive "if=pflash,format=raw,unit=0,readonly=on,file=$fw_code"
   -drive "if=pflash,format=raw,unit=1,file=$fw_vars"
 
-  # ramfb, not virtio-gpu: the firmware's framebuffer survives into Linux,
-  # where the built-in simpledrm keeps drawing on it. virtio_gpu is a module
-  # missing from the initrd, so with virtio-gpu the screen goes dark at boot
-  # and hides the LUKS prompt.
-  -device ramfb
+  -device "$display_dev"
   -display cocoa
   -device qemu-xhci
   -device usb-kbd

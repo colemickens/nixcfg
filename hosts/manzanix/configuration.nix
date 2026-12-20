@@ -42,6 +42,8 @@
 
     boot.loader.grub.timeoutStyle = "menu";
     boot.loader.grub.timeout = 5;
+    # macos-run-as-vm.sh: show the LUKS prompt on a virtio-gpu display.
+    boot.initrd.availableKernelModules = [ "virtio_gpu" ];
 
     aurora.desktop = "minimal";
     system.stateVersion = "26.05";
