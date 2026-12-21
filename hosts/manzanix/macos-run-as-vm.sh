@@ -32,7 +32,7 @@
 # is on an internal disk, has the expected type and size, is not mounted by
 # macOS, and is not held open by any process; any mismatch aborts.
 #
-# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb]
+# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl]
 #   --dry-run   run every check, print the command, and exit without
 #               starting nbdkit or QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
@@ -40,6 +40,10 @@
 #   --ramfb     use a ramfb display instead of virtio-gpu, for generations
 #               whose initrd lacks virtio_gpu (the screen goes dark at boot
 #               and hides the LUKS prompt)
+#   --gl        accelerated guest OpenGL: virtio-gpu-gl (virgl) rendered by
+#               ANGLE on Metal, shown in an SDL window (Ctrl-Alt-G releases
+#               the mouse); QEMU is built from vm-gl.nix. The guest needs
+#               Mesa's virgl driver.
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
 #              QEMU (path to a qemu-system-aarch64) and NBDKIT (path to
@@ -72,11 +76,13 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 dry_run=0
 esp_rw=0
 ramfb=0
+gl=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     --esp-rw) esp_rw=1 ;;
     --ramfb) ramfb=1 ;;
+    --gl) gl=1 ;;
     -h | --help)
       sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
@@ -157,8 +163,23 @@ build() { # build <attr> -> store path
   nix build --no-link --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
 }
 
-# QEMU and its edk2 firmware.
-if [[ -z "${QEMU:-}" ]]; then
+[[ $ramfb -eq 1 && $gl -eq 1 ]] && die "--ramfb and --gl are exclusive"
+
+# QEMU and its edk2 firmware. --gl needs vm-gl.nix's QEMU (SDL, OpenGL and
+# virglrenderer on macOS) and ANGLE, which provides its EGL and GLES.
+vm_gl() { # vm_gl <attr> -> store path
+  nix build --impure --no-link --print-out-paths --expr "
+    (import $REPO_DIR/hosts/manzanix/vm-gl.nix {
+      pkgs = (builtins.getFlake \"git+file://$REPO_DIR\").inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
+    }).$1"
+}
+if [[ $gl -eq 1 ]]; then
+  echo "building GL-enabled qemu and ANGLE (vm-gl.nix)..."
+  angle="$(vm_gl angle.out)"
+  if [[ -z "${QEMU:-}" ]]; then
+    QEMU="$(vm_gl qemu.out)/bin/qemu-system-aarch64"
+  fi
+elif [[ -z "${QEMU:-}" ]]; then
   echo "building qemu from $REPO_DIR's nixpkgs-unstable..."
   QEMU="$(build qemu)/bin/qemu-system-aarch64"
 fi
@@ -210,9 +231,11 @@ machine_args=(
 # keeps drawing on it. ramfb's framebuffer survives into Linux, so simpledrm
 # works there with no module.
 if [[ $ramfb -eq 1 ]]; then
-  display_dev=ramfb
+  display=(-device ramfb -display cocoa)
+elif [[ $gl -eq 1 ]]; then
+  display=(-device virtio-gpu-gl-pci -display sdl,gl=es)
 else
-  display_dev=virtio-gpu-pci
+  display=(-device virtio-gpu-pci -display cocoa)
 fi
 
 qemu_args=(
@@ -223,8 +246,7 @@ qemu_args=(
   -drive "if=pflash,format=raw,unit=0,readonly=on,file=$fw_code"
   -drive "if=pflash,format=raw,unit=1,file=$fw_vars"
 
-  -device "$display_dev"
-  -display cocoa
+  "${display[@]}"
   -device qemu-xhci
   -device usb-kbd
   -device usb-tablet
@@ -235,7 +257,16 @@ qemu_args=(
 
 # nbdkit runs QEMU itself (--run) and exits when QEMU does. $unixsocket is
 # expanded by the shell nbdkit starts, so it stays unexpanded here.
-run_cmd="$(printf '%q ' "$QEMU" "${qemu_args[@]}")"
+run_cmd=""
+if [[ $gl -eq 1 ]]; then
+  # sudo clears the environment, so set these inside the command. SDL loads
+  # ANGLE for its GLES context; ANGLE renders with Metal.
+  run_cmd="$(printf '%q ' env \
+    "SDL_EGL_LIBRARY=$angle/lib/libEGL.dylib" \
+    "SDL_OPENGL_LIBRARY=$angle/lib/libGLESv2.dylib" \
+    ANGLE_DEFAULT_PLATFORM=metal)"
+fi
+run_cmd+="$(printf '%q ' "$QEMU" "${qemu_args[@]}")"
 run_cmd+='-drive "if=none,id=disk,format=raw,file.driver=nbd,file.server.type=unix,file.server.path=$unixsocket"'
 run_cmd+=' -device virtio-blk-pci,drive=disk,bootindex=0'
 
