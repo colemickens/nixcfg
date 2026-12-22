@@ -61,7 +61,8 @@
     autolith.url = "github:lambda-symbolics/autolith";
 
     # new desktop setup maybe?
-    biri.url = "github:barrulus/biri";
+    # pinned: newer revs fail to evaluate, see AGENTS-TODO.md
+    biri.url = "github:barrulus/biri/837fc2914314b7c7a243615ea5b5d22e44e4f20e";
     biri.inputs."nixpkgs".follows = "nixos-unstable";
     tidewm.url = "github:Fi3w0/TideWM";
     tidewm.inputs."nixpkgs".follows = "nixos-unstable";
