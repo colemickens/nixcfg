@@ -32,6 +32,13 @@ let
       "-Dtests=false"
     ];
     propagatedBuildInputs = (old.propagatedBuildInputs or [ ]) ++ [ angle-pc ];
+    # This fork does not use egl.pc's include path for its own build.
+    env = (old.env or { }) // {
+      NIX_CFLAGS_COMPILE = toString [
+        (old.env.NIX_CFLAGS_COMPILE or "")
+        "-I${angle}/include"
+      ];
+    };
     # epoxy/egl.h includes ANGLE's EGL/eglplatform.h, so every user needs it.
     postFixup = (old.postFixup or "") + ''
       substituteInPlace "$dev/lib/pkgconfig/epoxy.pc" \
@@ -76,6 +83,8 @@ let
           url = "https://github.com/utmapp/qemu/releases/download/v10.0.12-utm/qemu-10.0.12-utm.tar.xz";
           hash = "sha256-fJYFKQs0FS3ruELpZaVdLk+7pHk+U2q2d7QCfl3Auho=";
         };
+        # Its HVF code uses macOS 15's interrupt controller API.
+        buildInputs = old.buildInputs ++ [ (pkgs.darwinMinVersionHook "15.0") ];
         patches = [
           # The fixes UTM applies on top of its own release.
           (fetchurl {
