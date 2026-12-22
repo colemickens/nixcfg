@@ -1,0 +1,13 @@
+name: "nixcfg-build-aarch64-linux"
+concurrency: "nixcfg-build-aarch64-linux-${{ github.ref_name }}"
+on:
+  push:
+    branches: [ "**" ]
+jobs:
+  "build":
+    permissions:
+      id-token: "write"
+      contents: "read"
+    uses: ./.github/workflows/build.yaml
+    with:
+      runner: "ubuntu-26.04-arm"

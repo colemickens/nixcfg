@@ -1,35 +1,20 @@
 name: "nixcfg-build"
-concurrency: "nixcfg-build-${{ inputs.key || github.head_ref || github.ref_name }}"
+# Shared steps for the build-<system>.yaml workflows. Each system is its own
+# workflow, so each has its own concurrency group and can be re-run alone.
 on:
-  push:
-    branches: [ "**" ]
   workflow_call:
     inputs:
-      key:
-        required: true
-        type: string
-      git_ref:
+      runner:
         required: true
         type: string
 jobs:
   "builds":
-    env:
-      GIT_REF: ${{ inputs.git_ref || github.sha }}
     permissions:
       id-token: "write"
       contents: "read"
-    strategy:
-      fail-fast: false
-      matrix:
-        runner:
-        - "ubuntu-26.04"
-        - "ubuntu-26.04-arm"
-        - "macos-26"
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ inputs.runner }}
     steps:
     - uses: actions/checkout@v7.0.1
-      with:
-        ref: ${{ env.GIT_REF }}
     - uses: "DeterminateSystems/determinate-nix-action@main"
       with:
         extra-conf: |

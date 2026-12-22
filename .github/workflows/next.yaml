@@ -38,12 +38,8 @@ jobs:
         set -x; set -euo pipefail
         ulimit -a
         nix flake archive
-  "builds":
-    needs: "update"
-    uses: ./.github/workflows/build.yaml
-    with:
-      git_ref: ${{needs.update.outputs.next_git_ref}}
-      key: main-next-wip
+  # No builds job: update.sh pushes main-next-wip, and that push starts the
+  # build-<system>.yaml workflows as separate runs.
   "risky":
     needs: "update"
     uses: ./.github/workflows/risky.yaml

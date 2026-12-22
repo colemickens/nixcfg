@@ -3,12 +3,15 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/build-aarch64-darwin.yaml': []
+    '.github/workflows/build-aarch64-linux.yaml': []
     '.github/workflows/build-nix-tip.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
         - 'determinatesystems/magic-nix-cache-action@main'
         - 'namespacelabs/breakpoint-action@v0.0.16'
         - 'wimpysworld/nothing-but-nix@v12'
+    '.github/workflows/build-x86_64-linux.yaml': []
     '.github/workflows/build.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
