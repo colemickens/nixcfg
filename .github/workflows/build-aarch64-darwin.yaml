@@ -1,0 +1,13 @@
+name: "nixcfg-build-aarch64-darwin"
+concurrency: "nixcfg-build-aarch64-darwin-${{ github.ref_name }}"
+on:
+  push:
+    branches: [ "**" ]
+jobs:
+  "build":
+    permissions:
+      id-token: "write"
+      contents: "read"
+    uses: ./.github/workflows/build.yaml
+    with:
+      runner: "macos-26"
