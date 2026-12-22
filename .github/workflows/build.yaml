@@ -26,10 +26,13 @@ jobs:
           use-cgroups = true
           extra-system-features = uid-range
     - uses: "DeterminateSystems/magic-nix-cache-action@main"
-    # Keeps the noisy git fetches done during evaluation out of the build log;
-    # the build step then reuses the eval cache.
+    # Keeps the noisy git fetches done during evaluation out of the build log.
+    # Not `nix flake check --no-build`: it is read-only, so it fails on an empty
+    # store, and the build step then skips the checks it cached as failed.
     - name: fetch + evaluate
-      run: nix flake check --no-build
+      run: |
+        system="$(nix eval --raw --impure --expr builtins.currentSystem)"
+        nix eval --json ".#checks.$system" --apply 'builtins.mapAttrs (_: c: c.drvPath)'
     - name: build + cache
       if: ${{ success() || failure() }}
       run: |
