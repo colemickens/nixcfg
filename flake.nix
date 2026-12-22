@@ -194,6 +194,13 @@
               lib.mapAttrs' (
                 name: host: lib.nameValuePair "darwinConfig-${name}" host.system
               ) darwinConfigurations
+              // {
+                # For hosts/manzanix/macos-run-as-vm.sh --metal.
+                manzanix-vm-qemu =
+                  (import ./hosts/manzanix/vm-utm.nix {
+                    pkgs = inputs.nixpkgs-unstable.legacyPackages.${system};
+                  }).qemu;
+              }
             );
           in
           linuxChecks

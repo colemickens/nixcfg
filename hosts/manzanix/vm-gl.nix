@@ -65,5 +65,5 @@ let
   }).overrideAttrs (old: { });
 in
 {
-  inherit angle libepoxy virglrenderer qemu;
+  inherit angle angle-pc libepoxy virglrenderer qemu;
 }

@@ -32,7 +32,7 @@
 # is on an internal disk, has the expected type and size, is not mounted by
 # macOS, and is not held open by any process; any mismatch aborts.
 #
-# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl]
+# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl | --metal]
 #   --dry-run   run every check, print the command, and exit without
 #               starting nbdkit or QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
@@ -44,6 +44,8 @@
 #               ANGLE on Metal, shown in an SDL window (Ctrl-Alt-G releases
 #               the mouse); QEMU is built from vm-gl.nix. The guest needs
 #               Mesa's virgl driver.
+#   --metal     like --gl, but with UTM's QEMU and virglrenderer (vm-utm.nix),
+#               whose Cocoa window shows the guest's Metal textures directly
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
 #              QEMU (path to a qemu-system-aarch64) and NBDKIT (path to
@@ -77,12 +79,14 @@ dry_run=0
 esp_rw=0
 ramfb=0
 gl=0
+metal=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     --esp-rw) esp_rw=1 ;;
     --ramfb) ramfb=1 ;;
     --gl) gl=1 ;;
+    --metal) metal=1 ;;
     -h | --help)
       sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
@@ -163,22 +167,26 @@ build() { # build <attr> -> store path
   nix build --no-link --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
 }
 
-[[ $ramfb -eq 1 && $gl -eq 1 ]] && die "--ramfb and --gl are exclusive"
+[[ $((ramfb + gl + metal)) -le 1 ]] || die "--ramfb, --gl and --metal are exclusive"
 
 # QEMU and its edk2 firmware. --gl needs vm-gl.nix's QEMU (SDL, OpenGL and
-# virglrenderer on macOS) and ANGLE, which provides its EGL and GLES.
-vm_gl() { # vm_gl <attr> -> store path
+# virglrenderer on macOS) and ANGLE, which provides its EGL and GLES. --metal
+# needs vm-utm.nix's QEMU, which finds ANGLE by itself.
+vm_build() { # vm_build <file> <attr> -> store path
   nix build --impure --no-link --print-out-paths --expr "
-    (import $REPO_DIR/hosts/manzanix/vm-gl.nix {
+    (import $REPO_DIR/hosts/manzanix/$1 {
       pkgs = (builtins.getFlake \"git+file://$REPO_DIR\").inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
-    }).$1"
+    }).$2"
 }
 if [[ $gl -eq 1 ]]; then
   echo "building GL-enabled qemu and ANGLE (vm-gl.nix)..."
-  angle="$(vm_gl angle.out)"
+  angle="$(vm_build vm-gl.nix angle.out)"
   if [[ -z "${QEMU:-}" ]]; then
-    QEMU="$(vm_gl qemu.out)/bin/qemu-system-aarch64"
+    QEMU="$(vm_build vm-gl.nix qemu.out)/bin/qemu-system-aarch64"
   fi
+elif [[ $metal -eq 1 && -z "${QEMU:-}" ]]; then
+  echo "building UTM's qemu (vm-utm.nix)..."
+  QEMU="$(vm_build vm-utm.nix qemu.out)/bin/qemu-system-aarch64"
 elif [[ -z "${QEMU:-}" ]]; then
   echo "building qemu from $REPO_DIR's nixpkgs-unstable..."
   QEMU="$(build qemu)/bin/qemu-system-aarch64"
@@ -234,6 +242,8 @@ if [[ $ramfb -eq 1 ]]; then
   display=(-device ramfb -display cocoa)
 elif [[ $gl -eq 1 ]]; then
   display=(-device virtio-gpu-gl-pci -display sdl,gl=es)
+elif [[ $metal -eq 1 ]]; then
+  display=(-device virtio-gpu-gl-pci -display cocoa,gl=es)
 else
   display=(-device virtio-gpu-pci -display cocoa)
 fi
@@ -265,6 +275,8 @@ if [[ $gl -eq 1 ]]; then
     "SDL_EGL_LIBRARY=$angle/lib/libEGL.dylib" \
     "SDL_OPENGL_LIBRARY=$angle/lib/libGLESv2.dylib" \
     ANGLE_DEFAULT_PLATFORM=metal)"
+elif [[ $metal -eq 1 ]]; then
+  run_cmd="$(printf '%q ' env ANGLE_DEFAULT_PLATFORM=metal)"
 fi
 run_cmd+="$(printf '%q ' "$QEMU" "${qemu_args[@]}")"
 run_cmd+='-drive "if=none,id=disk,format=raw,file.driver=nbd,file.server.type=unix,file.server.path=$unixsocket"'
