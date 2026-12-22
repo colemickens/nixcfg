@@ -221,6 +221,8 @@ fi
 fdtput="$(build dtc)/bin/fdtput"
 
 fw_vars="$STATE_DIR/efivars.fd"
+# UTM's QEMU brings its own edk2 build, so it gets its own variables.
+[[ $metal -eq 1 ]] && fw_vars="$STATE_DIR/efivars-metal.fd"
 dtb="$STATE_DIR/virt.dtb"
 pads=("$STATE_DIR/pad1.img" "$STATE_DIR/pad2.img" "$STATE_DIR/pad3.img")
 
@@ -300,8 +302,12 @@ if [[ $dry_run -eq 1 ]]; then
   exit 0
 fi
 
-# Writable UEFI variable store, kept between runs.
-[[ -f "$fw_vars" ]] || cp "$fw_vars_template" "$fw_vars"
+# Writable UEFI variable store, kept between runs. The template is qcow2 in
+# UTM's QEMU and raw in upstream's; the VM wants raw.
+if [[ ! -f "$fw_vars" ]]; then
+  "$(dirname "$QEMU")/qemu-img" convert -O raw "$fw_vars_template" "$fw_vars.tmp"
+  mv "$fw_vars.tmp" "$fw_vars"
+fi
 chmod u+w "$fw_vars"
 
 # QEMU's device tree plus the ESP handoff m1n1 gives natively (lowercase,
