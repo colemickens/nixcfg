@@ -26,6 +26,10 @@ jobs:
           use-cgroups = true
           extra-system-features = uid-range
     - uses: "DeterminateSystems/magic-nix-cache-action@main"
+    # Keeps the noisy git fetches done during evaluation out of the build log;
+    # the build step then reuses the eval cache.
+    - name: fetch + evaluate
+      run: nix flake check --no-build
     - name: build + cache
       if: ${{ success() || failure() }}
       run: |
