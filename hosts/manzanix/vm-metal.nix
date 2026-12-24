@@ -84,26 +84,6 @@ let
           # Without it the guest's desktop is limited to about 25 fps.
           (qemuPatch "display-pacing" "sha256-OKmw88tLECSOVd0Fio66yk96QH3w/usR/4T5PQ2mN/8=")
         ];
-        # With gl=core, cocoa-gl leaves the window blank for two reasons:
-        # - It draws the guest's screen to framebuffer 0, but macOS gives the
-        #   window's layer its own. (With gl=es it is 0 anyway.)
-        # - The layer isn't opaque, and the guest's unused alpha channel is 0,
-        #   so macOS shows the window's background instead.
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace ui/cocoa.m \
-            --replace-fail \
-              'DisplayGLTexture texture = gl_scanout_borrow(gl_scanout_id);' \
-              'GLint layer_fb;
-                  glGetIntegerv(GL_FRAMEBUFFER_BINDING, &layer_fb);
-                  DisplayGLTexture texture = gl_scanout_borrow(gl_scanout_id);' \
-            --replace-fail \
-              'glBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);' \
-              'glBindFramebuffer(GL_FRAMEBUFFER_EXT, layer_fb);' \
-            --replace-fail \
-              '[self setAsynchronous:NO];' \
-              '[self setAsynchronous:NO];
-                  [self setOpaque:YES];'
-        '';
       });
 in
 {
