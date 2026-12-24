@@ -72,8 +72,8 @@ the same commit that resolves it.
     `MESA_KK_EXPERIMENTAL`
   - Venus offers `VK_KHR_external_memory_fd` on a macOS host
   - virglrenderer !1704 (tiled images)
-- **Test**: boot with `--zink` and run `eglinfo` in the guest with
-  `MESA_LOADER_DRIVER_OVERRIDE=zink`. The renderer should name Zink, not
-  llvmpipe.
+- **Test**: boot with `--zink` and run `zink-run ghostty` in the guest
+  (`zink-run` is what `vm-zink.nix` builds on Linux). `zink-run eglinfo -B`
+  should name Zink, not llvmpipe.
 - **How to undo**: delete the two files, `kosmickrispZink` and the patch line in
   `vm-metal.nix`, and `--zink` in the script. Delete this item.
