@@ -42,8 +42,8 @@ let
           rev = "0ac77b273e0ae134a215a870962a7685865c49c3";
           hash = "sha256-HEToO4y9mwkE32TXpnoFzflpqox0rf0FN9eOLGgFuV8=";
         };
-        # Only for the amdgpu renderer, which is Linux-only.
-        patches = [ ];
+        # nixpkgs' patches are only for the amdgpu renderer, which is Linux-only.
+        patches = [ ./vm-virglrenderer-shm-sharing.patch ];
         postPatch = (old.postPatch or "") + ''
           cp -r --no-preserve=mode ${venus-protocol} subprojects/venus-protocol-1.1.3
         '';
@@ -90,4 +90,6 @@ in
   inherit angle virglrenderer qemu;
   # The Vulkan driver for --venus.
   kosmickrisp = pkgs.mesa;
+  # The one for --zink.
+  kosmickrispZink = import ./vm-zink.nix { inherit pkgs; };
 }
