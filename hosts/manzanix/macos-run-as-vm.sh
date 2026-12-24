@@ -32,7 +32,7 @@
 # is on an internal disk, has the expected type and size, is not mounted by
 # macOS, and is not held open by any process; any mismatch aborts.
 #
-# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl | --metal | --venus]
+# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl | --metal | --venus | --coregl]
 #   --dry-run   run every check, print the command, and exit without
 #               starting nbdkit or QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
@@ -48,6 +48,8 @@
 #               built from vm-metal.nix
 #   --venus     --metal plus guest Vulkan: Mesa's venus driver in the guest,
 #               KosmicKrisp (Vulkan on Metal) on this Mac
+#   --coregl    --venus, but guest OpenGL goes to Apple's own OpenGL (4.1)
+#               instead of ANGLE
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
 #              QEMU (path to a qemu-system-aarch64) and NBDKIT (path to
@@ -83,6 +85,7 @@ ramfb=0
 gl=0
 metal=0
 venus=0
+coregl=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
@@ -91,6 +94,7 @@ for arg in "$@"; do
     --gl) gl=1 ;;
     --metal) metal=1 ;;
     --venus) venus=1 ;;
+    --coregl) coregl=1 ;;
     -h | --help)
       sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
@@ -176,7 +180,10 @@ build() { # build <attr> -> store path
   nix build --out-link "$ROOTS_DIR/$1" --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
 }
 
-[[ $((ramfb + gl + metal + venus)) -le 1 ]] || die "--ramfb, --gl, --metal and --venus are exclusive"
+[[ $((ramfb + gl + metal + venus + coregl)) -le 1 ]] ||
+  die "--ramfb, --gl, --metal, --venus and --coregl are exclusive"
+# --coregl is --venus with another OpenGL backend.
+[[ $coregl -eq 1 ]] && venus=1
 # --venus is --metal with a Vulkan device.
 [[ $venus -eq 1 ]] && metal=1
 
@@ -259,7 +266,9 @@ elif [[ $gl -eq 1 ]]; then
   display=(-device virtio-gpu-gl-pci -display sdl,gl=es)
 elif [[ $venus -eq 1 ]]; then
   # hostmem is guest address space for mapping Vulkan memory, not RAM.
-  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es)
+  cocoa_gl=es
+  [[ $coregl -eq 1 ]] && cocoa_gl=core
+  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display "cocoa,gl=$cocoa_gl")
 elif [[ $metal -eq 1 ]]; then
   display=(-device virtio-gpu-gl-pci -display cocoa,gl=es)
 else
@@ -295,7 +304,9 @@ if [[ $gl -eq 1 ]]; then
     ANGLE_DEFAULT_PLATFORM=metal)"
 elif [[ $metal -eq 1 ]]; then
   run_env=(ANGLE_DEFAULT_PLATFORM=metal)
-  [[ $venus -eq 1 ]] && run_env+=("VK_DRIVER_FILES=$vk_icd")
+  # Zink in the guest needs custom border colors, which KosmicKrisp has off by
+  # default.
+  [[ $venus -eq 1 ]] && run_env+=("VK_DRIVER_FILES=$vk_icd" MESA_KK_EXPERIMENTAL=custom_border)
   run_cmd="$(printf '%q ' env "${run_env[@]}")"
 fi
 run_cmd+="$(printf '%q ' "$QEMU" "${qemu_args[@]}")"
