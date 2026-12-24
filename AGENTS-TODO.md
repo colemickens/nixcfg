@@ -56,3 +56,24 @@ the same commit that resolves it.
   `patches`, `postPatch` and `nativeBuildInputs` along with `venus-protocol`
   (keep `libepoxy`, `vulkanSupport` and `check-gl-errors`), or the QEMU patch's
   `qemuPatch` line. Delete this item once both are gone.
+
+## Drop manzanix's experimental Mesa for Zink
+
+- **Added**: 2026-12-24
+- **Where**: `hosts/manzanix/vm-zink.nix` and
+  `vm-virglrenderer-shm-sharing.patch` (applied in `vm-metal.nix`), used by
+  `macos-run-as-vm.sh --zink`.
+- **Why**: OpenGL in the VM needs Zink on Venus on KosmicKrisp, and Mesa 26.3.2
+  lacks parts of that. Mesa is pinned to `358b57a7` of `osmates/mesa`'s
+  `osmates` branch, plus `5d5a5293` from `willieabrams/mesa` in the guest.
+- **Undo when** nixpkgs-unstable's Mesa and virglrenderer have all of these:
+  - KosmicKrisp: `VK_EXT_transform_feedback` (Mesa !44928),
+    `fillModeNonSolid` (!47642), and custom border colors without
+    `MESA_KK_EXPERIMENTAL`
+  - Venus offers `VK_KHR_external_memory_fd` on a macOS host
+  - virglrenderer !1704 (tiled images)
+- **Test**: boot with `--zink` and run `eglinfo` in the guest with
+  `MESA_LOADER_DRIVER_OVERRIDE=zink`. The renderer should name Zink, not
+  llvmpipe.
+- **How to undo**: delete the two files, `kosmickrispZink` and the patch line in
+  `vm-metal.nix`, and `--zink` in the script. Delete this item.

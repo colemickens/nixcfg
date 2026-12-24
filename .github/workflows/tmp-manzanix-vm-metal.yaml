@@ -1,4 +1,5 @@
-# Temporary: builds only manzanix's VM QEMU, without fetching other inputs.
+# Temporary: builds only manzanix's VM QEMU and Mesa, without fetching other
+# inputs.
 name: "tmp-manzanix-vm-metal"
 concurrency: "tmp-manzanix-vm-metal"
 on:
@@ -9,7 +10,14 @@ jobs:
     permissions:
       id-token: "write"
       contents: "read"
-    runs-on: "macos-26"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { os: "macos-26", system: "aarch64-darwin", file: "vm-metal.nix", attrs: "vm.virglrenderer vm.qemu" }
+        - { os: "macos-26", system: "aarch64-darwin", file: "vm-metal.nix", attrs: "vm.kosmickrispZink" }
+        - { os: "ubuntu-24.04-arm", system: "aarch64-linux", file: "vm-zink.nix", attrs: "vm" }
+    runs-on: "${{ matrix.os }}"
     steps:
     - uses: actions/checkout@v7.0.1
     - uses: "DeterminateSystems/determinate-nix-action@main"
@@ -18,8 +26,8 @@ jobs:
         nix build --impure --no-link --print-out-paths -L --keep-going --expr '
           let
             f = builtins.getFlake "git+file://${toString ./.}?shallow=1";
-            vm = import ./hosts/manzanix/vm-metal.nix {
-              pkgs = f.inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
+            vm = import ./hosts/manzanix/${{ matrix.file }} {
+              pkgs = f.inputs.nixpkgs-unstable.legacyPackages.${{ matrix.system }};
             };
           in
-          [ vm.virglrenderer vm.qemu ]'
+          [ ${{ matrix.attrs }} ]'

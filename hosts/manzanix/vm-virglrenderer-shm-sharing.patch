@@ -1,0 +1,139 @@
+Share memory with a guest's Venus as dma-buf, for Zink in the guest.
+
+From Willie Abrams' virglrenderer branch, rebased onto 0ac77b27:
+- 0b102da39d56 venus: add supports_shm_resource_import to the capset
+- c5dcd2cf955e vkr: keep tiled images off host visible memory imported from
+  the host (merge request !1704), using use_host_ptr_import, which upstream
+  has since added, instead of the patch's own check.
+
+--- virgl/src/venus/vkr_image.c	2026-12-22 10:32:08
++++ virgl-b/src/venus/vkr_image.c	2026-12-24 17:16:54
+@@ -31,7 +31,9 @@
+     * situation because the app does not consider the memory external.
+     */
+ 
+-   vkr_image_create_and_add(dispatch->data, args);
++   struct vkr_image *img = vkr_image_create_and_add(dispatch->data, args);
++   if (img)
++      img->tiled = args->pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL;
+ }
+ 
+ static void
+@@ -49,10 +51,15 @@
+    struct vkr_device *dev = vkr_device_from_handle(args->device);
+    struct vn_device_proc_table *vk = &dev->proc_table;
+ 
++   const struct vkr_image *img = vkr_image_from_handle(args->image);
++
+    vn_replace_vkGetImageMemoryRequirements_args_handle(args);
+    vk->GetImageMemoryRequirements(args->device, args->image, args->pMemoryRequirements);
+    vkr_physical_device_mem_type_spoof(dev->physical_device,
+                                       &args->pMemoryRequirements->memoryTypeBits);
++   if (img && img->tiled)
++      vkr_physical_device_mem_type_spoof_tiled(
++         dev->physical_device, &args->pMemoryRequirements->memoryTypeBits);
+ }
+ 
+ static void
+@@ -63,11 +70,17 @@
+    struct vkr_device *dev = vkr_device_from_handle(args->device);
+    struct vn_device_proc_table *vk = &dev->proc_table;
+ 
++   const struct vkr_image *img = vkr_image_from_handle(args->pInfo->image);
++
+    vn_replace_vkGetImageMemoryRequirements2_args_handle(args);
+    vk->GetImageMemoryRequirements2(args->device, args->pInfo, args->pMemoryRequirements);
+    vkr_physical_device_mem_type_spoof(
+       dev->physical_device,
+       &args->pMemoryRequirements->memoryRequirements.memoryTypeBits);
++   if (img && img->tiled)
++      vkr_physical_device_mem_type_spoof_tiled(
++         dev->physical_device,
++         &args->pMemoryRequirements->memoryRequirements.memoryTypeBits);
+ }
+ 
+ static void
+@@ -230,6 +243,10 @@
+    vkr_physical_device_mem_type_spoof(
+       dev->physical_device,
+       &args->pMemoryRequirements->memoryRequirements.memoryTypeBits);
++   if (args->pInfo->pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL)
++      vkr_physical_device_mem_type_spoof_tiled(
++         dev->physical_device,
++         &args->pMemoryRequirements->memoryRequirements.memoryTypeBits);
+ }
+ 
+ static void
+--- virgl/src/venus/vkr_image.h	2026-12-22 10:32:08
++++ virgl-b/src/venus/vkr_image.h	2026-12-24 17:16:54
+@@ -10,6 +10,7 @@
+ 
+ struct vkr_image {
+    struct vkr_object base;
++   bool tiled;
+ };
+ VKR_DEFINE_OBJECT_CAST(image, VK_OBJECT_TYPE_IMAGE, VkImage)
+ 
+--- virgl/src/venus/vkr_physical_device.h	2026-12-22 10:32:08
++++ virgl-b/src/venus/vkr_physical_device.h	2026-12-24 17:16:54
+@@ -65,4 +65,30 @@
+       *mem_type_bits = (*mem_type_bits << 1) | (*mem_type_bits & 1u);
+ }
+ 
++/* Host visible memory imported as a host pointer has no driver heap, and a
++ * driver that places tiled images in heaps of its own (kosmickrisp) can't
++ * bind one to it. Where vkr imports host visible memory and spoofs a device
++ * local type at index 0, offer tiled images only the types that aren't host
++ * visible. The spoofed type isn't host visible, so an image the driver allows
++ * its type 0 keeps it; an image allowed only host visible types keeps those.
++ */
++static inline void
++vkr_physical_device_mem_type_spoof_tiled(const struct vkr_physical_device *physical_dev,
++                                         uint32_t *mem_type_bits)
++{
++   if (!physical_dev->mem_type_spoof ||
++       !physical_dev->use_host_ptr_import)
++      return;
++
++   /* memory_properties and the bits are both in the guest's indices */
++   const VkPhysicalDeviceMemoryProperties *p = &physical_dev->memory_properties;
++   uint32_t bits = *mem_type_bits;
++   for (uint32_t i = 0; i < p->memoryTypeCount; i++) {
++      if (p->memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
++         bits &= ~(1u << i);
++   }
++   if (bits)
++      *mem_type_bits = bits;
++}
++
+ #endif /* VKR_PHYSICAL_DEVICE_H */
+--- virgl/src/venus/vkr_renderer.c	2026-12-22 10:32:08
++++ virgl-b/src/venus/vkr_renderer.c	2026-12-24 17:16:54
+@@ -52,6 +52,11 @@
+       c->supports_multiple_timelines = 1;
+ 
+       c->use_guest_vram = (bool)(flags & VIRGL_RENDERER_USE_GUEST_VRAM);
++
++#ifdef __APPLE__
++      /* see vkr_dispatch_vkAllocateMemory */
++      c->supports_shm_resource_import = 1;
++#endif
+    }
+ 
+    return sizeof(*c);
+--- virgl/src/venus_hw.h	2026-12-22 10:32:08
++++ virgl-b/src/venus_hw.h	2026-12-24 17:16:54
+@@ -69,6 +69,13 @@
+     * dedicated heap (Host visible memory).
+     */
+    uint32_t use_guest_vram;
++
++   /* This flag indicates that the renderer can import a shm resource, such
++    * as one exported from host visible memory on a host without fd external
++    * memory, with VkImportMemoryResourceInfoMESA and report its properties
++    * with vkGetMemoryResourcePropertiesMESA.
++    */
++   uint32_t supports_shm_resource_import;
+ };
+ 
+ #endif /* VENUS_HW_H */
