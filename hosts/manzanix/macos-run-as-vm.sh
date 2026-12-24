@@ -155,7 +155,12 @@ parent() { plist_get ParentWholeDisk "$1"; }
 [[ "$(parent "$esp_dev")" == "$(parent "$boot_dev")" && "$(parent "$boot_dev")" == "$(parent "$root_dev")" ]] ||
   die "the Aurora partitions are not all on the same disk"
 
-mkdir -p "$STATE_DIR"
+# Every build below links its result in $ROOTS_DIR, which makes it a GC root.
+# Otherwise Nix deletes the VM's tools whenever the VM isn't running. A mode's
+# links stay until its next run replaces them; delete the directory to let go
+# of them all.
+ROOTS_DIR="$STATE_DIR/gcroots"
+mkdir -p "$STATE_DIR" "$ROOTS_DIR"
 esp_copy="$STATE_DIR/esp.img"
 if [[ $esp_rw -eq 1 ]]; then
   esp_file="$esp_dev"
@@ -168,7 +173,7 @@ echo "BOOT: $boot_dev (read-write)"
 echo "ROOT: $root_dev (read-write)"
 
 build() { # build <attr> -> store path
-  nix build --no-link --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
+  nix build --out-link "$ROOTS_DIR/$1" --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
 }
 
 [[ $((ramfb + gl + metal + venus)) -le 1 ]] || die "--ramfb, --gl, --metal and --venus are exclusive"
@@ -179,7 +184,7 @@ build() { # build <attr> -> store path
 # virglrenderer on macOS) and ANGLE, which provides its EGL and GLES. --metal
 # needs vm-metal.nix's QEMU, which finds ANGLE by itself.
 vm_build() { # vm_build <file> <attr> -> store path
-  nix build --impure --no-link --print-out-paths --expr "
+  nix build --impure --out-link "$ROOTS_DIR/${1%.nix}-${2%.out}" --print-out-paths --expr "
     (import $REPO_DIR/hosts/manzanix/$1 {
       pkgs = (builtins.getFlake \"git+file://$REPO_DIR\").inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
     }).$2"
@@ -215,7 +220,7 @@ fw_vars_template="$fw_dir/edk2-arm-vars.fd"
 #   carry the real PARTUUIDs instead of random ones.
 if [[ -z "${NBDKIT:-}" ]]; then
   echo "building patched nbdkit from $REPO_DIR's nixpkgs-unstable..."
-  NBDKIT="$(nix build --impure --no-link --print-out-paths --expr "
+  NBDKIT="$(nix build --impure --out-link "$ROOTS_DIR/nbdkit" --print-out-paths --expr "
     let pkgs = (builtins.getFlake \"git+file://$REPO_DIR\").inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
     in pkgs.nbdkit.overrideAttrs (o: {
       patches = (o.patches or [ ]) ++ [
