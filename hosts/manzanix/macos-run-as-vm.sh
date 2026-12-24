@@ -49,8 +49,8 @@
 #   --venus     --metal plus guest Vulkan: Mesa's venus driver in the guest,
 #               KosmicKrisp (Vulkan on Metal) on this Mac
 #   --zink      --venus with an experimental KosmicKrisp that has what Zink
-#               (OpenGL on Vulkan) needs; the guest needs the Mesa from
-#               vm-zink.nix
+#               (OpenGL on Vulkan) needs; in the guest, start programs with
+#               zink-run from vm-zink.nix
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
 #              QEMU (path to a qemu-system-aarch64) and NBDKIT (path to
