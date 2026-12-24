@@ -84,6 +84,20 @@ let
           # Without it the guest's desktop is limited to about 25 fps.
           (qemuPatch "display-pacing" "sha256-OKmw88tLECSOVd0Fio66yk96QH3w/usR/4T5PQ2mN/8=")
         ];
+        # With gl=core, macOS gives the window's layer its own framebuffer, but
+        # cocoa-gl draws the guest's screen to framebuffer 0, leaving the window
+        # blank. With gl=es the layer's framebuffer is 0 anyway.
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace ui/cocoa.m \
+            --replace-fail \
+              'DisplayGLTexture texture = gl_scanout_borrow(gl_scanout_id);' \
+              'GLint layer_fb;
+                  glGetIntegerv(GL_FRAMEBUFFER_BINDING, &layer_fb);
+                  DisplayGLTexture texture = gl_scanout_borrow(gl_scanout_id);' \
+            --replace-fail \
+              'glBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);' \
+              'glBindFramebuffer(GL_FRAMEBUFFER_EXT, layer_fb);'
+        '';
       });
 in
 {
