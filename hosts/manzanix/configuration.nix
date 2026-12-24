@@ -45,6 +45,12 @@
     boot.loader.grub.timeout = 5;
     # macos-run-as-vm.sh: show the LUKS prompt on a virtio-gpu display.
     boot.initrd.availableKernelModules = [ "virtio_gpu" ];
+    # macos-run-as-vm.sh --zink: zink-run, to start programs on Zink.
+    environment.systemPackages = [
+      (import ./vm-zink.nix {
+        pkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      })
+    ];
 
     aurora.desktop = "minimal";
     system.stateVersion = "26.05";

@@ -62,7 +62,8 @@ the same commit that resolves it.
 - **Added**: 2026-12-24
 - **Where**: `hosts/manzanix/vm-zink.nix` and
   `vm-virglrenderer-shm-sharing.patch` (applied in `vm-metal.nix`), used by
-  `macos-run-as-vm.sh --zink`.
+  `macos-run-as-vm.sh --zink`; `zink-run`
+  in manzanix's `environment.systemPackages`.
 - **Why**: OpenGL in the VM needs Zink on Venus on KosmicKrisp, and Mesa 26.3.2
   lacks parts of that. Mesa is pinned to `358b57a7` of `osmates/mesa`'s
   `osmates` branch, plus `5d5a5293` from `willieabrams/mesa` in the guest.
@@ -76,4 +77,5 @@ the same commit that resolves it.
   (`zink-run` is what `vm-zink.nix` builds on Linux). `zink-run eglinfo -B`
   should name Zink, not llvmpipe.
 - **How to undo**: delete the two files, `kosmickrispZink` and the patch line in
-  `vm-metal.nix`, and `--zink` in the script. Delete this item.
+  `vm-metal.nix`, `zink-run` in `configuration.nix`, and `--zink` in the
+  script. Delete this item.
