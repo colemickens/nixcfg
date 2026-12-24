@@ -1,0 +1,25 @@
+# Temporary: builds only manzanix's VM QEMU, without fetching other inputs.
+name: "tmp-manzanix-vm-metal"
+concurrency: "tmp-manzanix-vm-metal"
+on:
+  push:
+    branches: [ "tmp-manzanix-vm-metal" ]
+jobs:
+  "build":
+    permissions:
+      id-token: "write"
+      contents: "read"
+    runs-on: "macos-26"
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - uses: "DeterminateSystems/determinate-nix-action@main"
+    - uses: "DeterminateSystems/magic-nix-cache-action@main"
+    - run: |
+        nix build --impure --no-link --print-out-paths -L --keep-going --expr '
+          let
+            f = builtins.getFlake "git+file://${toString ./.}?shallow=1";
+            vm = import ./hosts/manzanix/vm-metal.nix {
+              pkgs = f.inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
+            };
+          in
+          [ vm.virglrenderer vm.qemu ]'
