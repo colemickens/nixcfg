@@ -196,9 +196,9 @@
                 name: host: lib.nameValuePair "darwinConfig-${name}" host.system
               ) darwinConfigurations
               // {
-                # For hosts/manzanix/macos-run-as-vm.sh --metal.
+                # For hosts/manzanix/macos-run-as-vm.sh --metal and --venus.
                 manzanix-vm-qemu =
-                  (import ./hosts/manzanix/vm-utm.nix {
+                  (import ./hosts/manzanix/vm-metal.nix {
                     pkgs = inputs.nixpkgs-unstable.legacyPackages.${system};
                   }).qemu;
               }

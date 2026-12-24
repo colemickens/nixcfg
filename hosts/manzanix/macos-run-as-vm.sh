@@ -32,7 +32,7 @@
 # is on an internal disk, has the expected type and size, is not mounted by
 # macOS, and is not held open by any process; any mismatch aborts.
 #
-# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl | --metal]
+# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl | --metal | --venus]
 #   --dry-run   run every check, print the command, and exit without
 #               starting nbdkit or QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
@@ -44,8 +44,10 @@
 #               ANGLE on Metal, shown in an SDL window (Ctrl-Alt-G releases
 #               the mouse); QEMU is built from vm-gl.nix. The guest needs
 #               Mesa's virgl driver.
-#   --metal     like --gl, but with UTM's QEMU and virglrenderer (vm-utm.nix),
-#               whose Cocoa window shows the guest's Metal textures directly
+#   --metal     like --gl, but shown in QEMU's own Cocoa window; QEMU is
+#               built from vm-metal.nix
+#   --venus     --metal plus guest Vulkan: Mesa's venus driver in the guest,
+#               KosmicKrisp (Vulkan on Metal) on this Mac
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
 #              QEMU (path to a qemu-system-aarch64) and NBDKIT (path to
@@ -80,6 +82,7 @@ esp_rw=0
 ramfb=0
 gl=0
 metal=0
+venus=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
@@ -87,6 +90,7 @@ for arg in "$@"; do
     --ramfb) ramfb=1 ;;
     --gl) gl=1 ;;
     --metal) metal=1 ;;
+    --venus) venus=1 ;;
     -h | --help)
       sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
@@ -167,11 +171,13 @@ build() { # build <attr> -> store path
   nix build --no-link --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
 }
 
-[[ $((ramfb + gl + metal)) -le 1 ]] || die "--ramfb, --gl and --metal are exclusive"
+[[ $((ramfb + gl + metal + venus)) -le 1 ]] || die "--ramfb, --gl, --metal and --venus are exclusive"
+# --venus is --metal with a Vulkan device.
+[[ $venus -eq 1 ]] && metal=1
 
 # QEMU and its edk2 firmware. --gl needs vm-gl.nix's QEMU (SDL, OpenGL and
 # virglrenderer on macOS) and ANGLE, which provides its EGL and GLES. --metal
-# needs vm-utm.nix's QEMU, which finds ANGLE by itself.
+# needs vm-metal.nix's QEMU, which finds ANGLE by itself.
 vm_build() { # vm_build <file> <attr> -> store path
   nix build --impure --no-link --print-out-paths --expr "
     (import $REPO_DIR/hosts/manzanix/$1 {
@@ -185,13 +191,17 @@ if [[ $gl -eq 1 ]]; then
     QEMU="$(vm_build vm-gl.nix qemu.out)/bin/qemu-system-aarch64"
   fi
 elif [[ $metal -eq 1 && -z "${QEMU:-}" ]]; then
-  echo "building UTM's qemu (vm-utm.nix)..."
-  QEMU="$(vm_build vm-utm.nix qemu.out)/bin/qemu-system-aarch64"
+  echo "building qemu for the Cocoa GL window (vm-metal.nix)..."
+  QEMU="$(vm_build vm-metal.nix qemu.out)/bin/qemu-system-aarch64"
 elif [[ -z "${QEMU:-}" ]]; then
   echo "building qemu from $REPO_DIR's nixpkgs-unstable..."
   QEMU="$(build qemu)/bin/qemu-system-aarch64"
 fi
 [[ -x "$QEMU" ]] || die "not executable: $QEMU"
+if [[ $venus -eq 1 ]]; then
+  vk_icd="$(vm_build vm-metal.nix kosmickrisp.out)/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"
+  [[ -f "$vk_icd" ]] || die "no Vulkan driver manifest: $vk_icd"
+fi
 fw_dir="$(cd "$(dirname "$QEMU")/../share/qemu" && pwd)"
 fw_code="$fw_dir/edk2-aarch64-code.fd"
 fw_vars_template="$fw_dir/edk2-arm-vars.fd"
@@ -221,8 +231,6 @@ fi
 fdtput="$(build dtc)/bin/fdtput"
 
 fw_vars="$STATE_DIR/efivars.fd"
-# UTM's QEMU brings its own edk2 build, so it gets its own variables.
-[[ $metal -eq 1 ]] && fw_vars="$STATE_DIR/efivars-metal.fd"
 dtb="$STATE_DIR/virt.dtb"
 pads=("$STATE_DIR/pad1.img" "$STATE_DIR/pad2.img" "$STATE_DIR/pad3.img")
 
@@ -244,6 +252,9 @@ if [[ $ramfb -eq 1 ]]; then
   display=(-device ramfb -display cocoa)
 elif [[ $gl -eq 1 ]]; then
   display=(-device virtio-gpu-gl-pci -display sdl,gl=es)
+elif [[ $venus -eq 1 ]]; then
+  # hostmem is guest address space for mapping Vulkan memory, not RAM.
+  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es)
 elif [[ $metal -eq 1 ]]; then
   display=(-device virtio-gpu-gl-pci -display cocoa,gl=es)
 else
@@ -278,7 +289,9 @@ if [[ $gl -eq 1 ]]; then
     "SDL_OPENGL_LIBRARY=$angle/lib/libGLESv2.dylib" \
     ANGLE_DEFAULT_PLATFORM=metal)"
 elif [[ $metal -eq 1 ]]; then
-  run_cmd="$(printf '%q ' env ANGLE_DEFAULT_PLATFORM=metal)"
+  run_env=(ANGLE_DEFAULT_PLATFORM=metal)
+  [[ $venus -eq 1 ]] && run_env+=("VK_DRIVER_FILES=$vk_icd")
+  run_cmd="$(printf '%q ' env "${run_env[@]}")"
 fi
 run_cmd+="$(printf '%q ' "$QEMU" "${qemu_args[@]}")"
 run_cmd+='-drive "if=none,id=disk,format=raw,file.driver=nbd,file.server.type=unix,file.server.path=$unixsocket"'
@@ -302,8 +315,8 @@ if [[ $dry_run -eq 1 ]]; then
   exit 0
 fi
 
-# Writable UEFI variable store, kept between runs. The template is qcow2 in
-# UTM's QEMU and raw in upstream's; the VM wants raw.
+# Writable UEFI variable store, kept between runs. The VM wants raw,
+# whatever format the template is in.
 if [[ ! -f "$fw_vars" ]]; then
   "$(dirname "$QEMU")/qemu-img" convert -O raw "$fw_vars_template" "$fw_vars.tmp"
   mv "$fw_vars.tmp" "$fw_vars"
