@@ -22,6 +22,7 @@
     ../mixins/jujutsu.nix
     ../mixins/mitos.nix
     ../mixins/nushell.nix
+    ../mixins/rex.nix
     ../mixins/xdg.nix
     ../mixins/zellij.nix
     ../mixins/zoxide.nix

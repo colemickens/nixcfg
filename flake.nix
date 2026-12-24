@@ -79,6 +79,10 @@
 
     spotifast.url = "github:crmne/spotifast";
     spotifast.inputs.nixpkgs.follows = "nixos-unstable";
+
+    # rex (superlogical's terminal multiplexer, prebuilt)
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+    rex.inputs.nixpkgs.follows = "nixos-unstable";
   };
 
   outputs =

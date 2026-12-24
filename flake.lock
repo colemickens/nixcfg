@@ -1700,6 +1700,23 @@
         "url": "https://github.com/PureDarwin/PureDarwin.git"
       }
     },
+    "rex": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796314905,
+        "narHash": "sha256-XsMHbwTwIsvGv53ffvOh1uXjt6u3FiDJWQxrCCQEXO0=",
+        "type": "tarball",
+        "url": "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://pkgs.superlogical.com/rex/nix/stable.tar.gz"
+      }
+    },
     "root": {
       "inputs": {
         "aurora": "aurora",
@@ -1723,6 +1740,7 @@
         "nixpkgs-riscv": "nixpkgs-riscv",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "preservation": "preservation",
+        "rex": "rex",
         "sops-nix": "sops-nix",
         "spotifast": "spotifast",
         "tidewm": "tidewm",
