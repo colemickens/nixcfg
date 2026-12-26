@@ -21,7 +21,8 @@
     nh.url = "github:nix-community/nh";
 
     # mitos (fork of helix)
-    mitos.url = "github:mitos-editor/mitos";
+    # pinned: the next rev does not compile, see AGENTS-TODO.md
+    mitos.url = "github:mitos-editor/mitos/a99989254c9b99c4041e92db19100241e6e33a1a";
     mitos.inputs.nixpkgs.follows = "nixos-unstable";
 
     # preservation
