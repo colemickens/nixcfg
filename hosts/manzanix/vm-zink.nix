@@ -103,18 +103,13 @@ else
           }
         );
   in
-  # - The compositor cannot take Zink's buffers (it runs on virgl), so windows
-  #   are copied to it through shared memory: MESA_VK_WSI_DEBUG=sw.
-  # - RGB32 texture buffers, which Metal does not have, are all that keeps Zink
-  #   at OpenGL 3.3. Claiming them gives 4.6; programs that use them break.
-  #   Programs that ask for a version also need the version override.
+  # The compositor cannot take Zink's buffers if it runs on virgl, so windows
+  # are copied to it through shared memory: MESA_VK_WSI_DEBUG=sw.
   pkgs.writeShellScriptBin "zink-run" ''
     export VK_DRIVER_FILES=${mesa}/share/vulkan/icd.d/virtio_icd.${pkgs.stdenv.hostPlatform.parsed.cpu.name}.json
     export __EGL_VENDOR_LIBRARY_FILENAMES=${mesa}/share/glvnd/egl_vendor.d/50_mesa.json
     export LIBGL_DRIVERS_PATH=${mesa}/lib/dri GBM_BACKENDS_PATH=${mesa}/lib/gbm
     export MESA_LOADER_DRIVER_OVERRIDE=zink MESA_VK_WSI_DEBUG=sw
-    export MESA_EXTENSION_OVERRIDE=+GL_ARB_texture_buffer_object_rgb32
-    export MESA_GL_VERSION_OVERRIDE=4.6 MESA_GLSL_VERSION_OVERRIDE=460
     unset LIBGL_ALWAYS_SOFTWARE
     exec "$@"
   ''
