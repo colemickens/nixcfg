@@ -27,3 +27,18 @@ the same commit that resolves it.
   ```
 - **How to undo**: set `mitos.url` back to `github:mitos-editor/mitos`, remove
   the comment above it, run `nix flake update mitos`, and delete this item.
+
+## Drop the `nixd` cherry-pick
+
+- **Added**: 2026-12-26
+- **Where**: `nixd: pin to llvmPackages_21 to fix the build` on the
+  `colemickens/nixpkgs-unstable` branch of `colemickens/nixpkgs`, not in this
+  repo.
+- **Why**: nixd 2.9.4 does not compile against LLVM 23, which breaks `manzana`.
+  It is a cherry-pick of https://github.com/NixOS/nixpkgs/pull/606829.
+  `colemickens/nixos-unstable` already has that PR from upstream.
+- **Undo when** upstream `nixpkgs-unstable` contains
+  `147dcafcd236bb70fbdd7a3c763fd767abff8650`.
+- **How to undo**: rebase the branch onto upstream `nixpkgs-unstable`, drop the
+  cherry-pick if it is still there (it should be empty), run
+  `nix flake update nixpkgs-unstable` here, and delete this item.
