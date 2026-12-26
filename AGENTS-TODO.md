@@ -116,7 +116,8 @@ the same commit that resolves it.
   pinned to upstream commit `0ac77b27`, with `venus-protocol` v1.1.3 beside it.
   QEMU takes four patches from `Benehiko/vee` that are not upstream:
   `cocoa-gl`, `venus-blob-alignment`, `hvf-blob-subregion` and
-  `display-pacing`. They are written for QEMU 11.1.4.
+  `display-pacing`. They are written for QEMU 11.1.4. A fifth,
+  `vm-qemu-shm-scanout.patch`, is ours.
 - **Undo when**:
   - virglrenderer: nixpkgs-unstable has a release newer than 1.3.0 that
     includes `0ac77b27`

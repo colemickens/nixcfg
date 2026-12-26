@@ -83,6 +83,8 @@ let
           (qemuPatch "hvf-blob-subregion" "sha256-lN47qnEsl1QXJNbFhdooF8WAI0BusymqHJmsiNMoiqk=")
           # Without it the guest's desktop is limited to about 25 fps.
           (qemuPatch "display-pacing" "sha256-OKmw88tLECSOVd0Fio66yk96QH3w/usR/4T5PQ2mN/8=")
+          # Showing a guest compositor that renders with Vulkan or Zink.
+          ./vm-qemu-shm-scanout.patch
         ];
       });
 in
