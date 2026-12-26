@@ -14,6 +14,7 @@
     inputs.aurora.nixosModules.installed
 
     ../../profiles/gui.nix
+    ../../profiles/addon-aitools.nix
     ../../profiles/addon-devtools.nix
     ../../profiles/addon-gaming.nix
 
