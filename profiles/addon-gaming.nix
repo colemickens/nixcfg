@@ -48,7 +48,7 @@
       {
         home.packages = with pkgs; [
           evtest # misc input debug
-          linuxConsoleTools # joystick testing
+          linuxconsoletools # joystick testing
 
           protonplus
 
