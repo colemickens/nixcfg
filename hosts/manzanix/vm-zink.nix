@@ -33,7 +33,10 @@ if pkgs.stdenv.hostPlatform.isDarwin then
     old:
     overrides
     // {
-      patches = [ ./vm-kosmickrisp-rgb32.patch ];
+      patches = [
+        ./vm-kosmickrisp-rgb32.patch
+        ./vm-kosmickrisp-linear-input-attachments.patch
+      ];
       postPatch = (old.postPatch or "") + clangLibdir;
     }
   )

@@ -140,15 +140,19 @@ the same commit that resolves it.
 - **Why**: OpenGL in the VM needs Zink on Venus on KosmicKrisp, and Mesa 26.3.2
   lacks parts of that. Mesa is pinned to `358b57a7` of `osmates/mesa`'s
   `osmates` branch, plus `5d5a5293` from `willieabrams/mesa` in the guest.
+  KosmicKrisp also gets two patches from `fxgl/steamac`,
+  `vm-kosmickrisp-*.patch`.
 - **Undo when** nixpkgs-unstable's Mesa and virglrenderer have all of these:
   - KosmicKrisp: `VK_EXT_transform_feedback` (Mesa !44928),
     `fillModeNonSolid` (!47642), and custom border colors without
     `MESA_KK_EXPERIMENTAL`
   - Venus offers `VK_KHR_external_memory_fd` on a macOS host
   - virglrenderer !1704 (tiled images)
+  - KosmicKrisp: RGB32 texel buffers on the M5, and linear images as input
+    attachments
 - **Test**: boot with `--zink` and run `zink-run ghostty` in the guest
   (`zink-run` is what `vm-zink.nix` builds on Linux). `zink-run eglinfo -B`
   should name Zink, not llvmpipe.
-- **How to undo**: delete the two files, `kosmickrispZink` and the patch line in
+- **How to undo**: delete these files, `kosmickrispZink` and the patch line in
   `vm-metal.nix`, `zink-run` in `configuration.nix`, and `--zink` in the
   script. Delete this item.
