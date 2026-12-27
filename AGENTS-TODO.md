@@ -64,3 +64,12 @@ the same commit that resolves it.
 - **How to undo**: drop the commit while rebasing the branch onto upstream
   `nixos-unstable`, run `nix flake update nixos-unstable` here, and delete its
   part of this item.
+
+## Re-enable the `iosevka-comfy` fonts
+
+- **Added**: 2026-12-27
+- **Where**: `font.allPackages` in `mixins/_preferences.nix`.
+- **Why**: they were not in our binary caches, and building them from source
+  is slow and uses a lot of memory. `iosevka-bin` is prebuilt and stays.
+- **Undo when** a cache has them for the locked `nixos-unstable`.
+- **How to undo**: uncomment the two lines and delete this item.
