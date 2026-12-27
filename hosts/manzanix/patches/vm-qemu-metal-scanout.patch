@@ -1,0 +1,437 @@
+ui/cocoa: draw shared memory surfaces with Metal
+
+vm-qemu-shm-scanout.patch shows a Venus guest's framebuffer as a surface in
+shared memory. The Cocoa GL display then uploads each frame into an OpenGL ES
+texture on the CPU, on the main loop and with QEMU's global lock held: 7 to
+8 ms per frame at 3680x1840 on an M5.
+
+Pass the memory's file descriptor along with the surface, wrap it as a Metal
+texture, and let the GPU copy that to the window. The main loop then spends
+about 0.2 ms per frame. A layout that Metal cannot use is still uploaded.
+
+The approach is from UTM, by Joelle van Dyne: virgl_metal_create_texture_from_shm()
+in https://github.com/utmapp/virglrenderer (dd0652b1), and ui/cocoa.m in
+https://github.com/utmapp/qemu (e1c6ce42). Differences:
+- The texture is made here, from the surface's existing share_handle, so
+  virglrenderer and the other displays need no changes, and a screendump works.
+- A stride that Metal cannot use is refused, not rounded up, which would skew
+  the picture.
+- The layer is tagged sRGB like ANGLE's, so colours stay the same.
+
+diff --git a/hw/display/virtio-gpu-virgl.c b/hw/display/virtio-gpu-virgl.c
+index 75738e766..f4493968a 100644
+--- a/hw/display/virtio-gpu-virgl.c
++++ b/hw/display/virtio-gpu-virgl.c
+@@ -50,6 +50,7 @@ struct virtio_gpu_virgl_resource {
+     MemoryRegion *mr;
+     void *map_fixed;
+     void *scanout_map; /* shared memory shown on a scanout */
++    int scanout_fd;    /* its file descriptor, valid with scanout_map */
+ };
+ 
+ static struct virtio_gpu_virgl_resource *
+@@ -454,6 +455,7 @@ virtio_gpu_virgl_resource_unref(VirtIOGPU *g,
+         }
+         munmap(res->scanout_map, res->base.blob_size);
+         res->scanout_map = NULL;
++        close(res->scanout_fd);
+     }
+ 
+     virgl_renderer_resource_detach_iov(res->base.resource_id,
+@@ -1067,11 +1069,12 @@ static bool virgl_set_scanout_shm(VirtIOGPU *g, uint32_t scanout_id,
+             return false;
+         }
+         map = mmap(NULL, res->base.blob_size, PROT_READ, MAP_SHARED, fd, 0);
+-        close(fd);
+         if (map == MAP_FAILED) {
++            close(fd);
+             return false;
+         }
+         res->scanout_map = map;
++        res->scanout_fd = fd;
+     }
+ 
+     image = pixman_image_create_bits(fb->format, r->width, r->height,
+@@ -1084,6 +1087,9 @@ static bool virgl_set_scanout_shm(VirtIOGPU *g, uint32_t scanout_id,
+ 
+     scanout->ds = qemu_create_displaysurface_pixman(image);
+     pixman_image_unref(image);
++    /* lets a display use the memory itself instead of a copy */
++    qemu_displaysurface_set_share_handle(scanout->ds, res->scanout_fd,
++                                         fb->offset);
+     qemu_console_gl_scanout_disable(scanout->con);
+     qemu_console_set_surface(scanout->con, scanout->ds);
+     virtio_gpu_update_scanout(g, scanout_id, &res->base, fb, r);
+diff --git a/meson.build b/meson.build
+index 8897c52a9..42ad853cd 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1221,7 +1221,7 @@ if get_option('attr').allowed()
+ endif
+ 
+ cocoa = dependency('appleframeworks',
+-                   modules: ['Cocoa', 'CoreVideo', 'OpenGL', 'QuartzCore'],
++                   modules: ['Cocoa', 'CoreVideo', 'Metal', 'OpenGL', 'QuartzCore'],
+                    required: get_option('cocoa'))
+ 
+ vmnet = dependency('appleframeworks', modules: 'vmnet', required: get_option('vmnet'))
+diff --git a/ui/cocoa.m b/ui/cocoa.m
+index 13a1718d0..018f1b171 100644
+--- a/ui/cocoa.m
++++ b/ui/cocoa.m
+@@ -61,6 +61,14 @@
+ #include "ui/egl-context.h"
+ #endif
+ 
++#if defined(CONFIG_OPENGL) && defined(CONFIG_EGL)
++#define USE_METAL
++#import <Metal/Metal.h>
++#import <QuartzCore/CAMetalLayer.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#endif
++
+ #ifndef MAC_OS_VERSION_14_0
+ #define MAC_OS_VERSION_14_0 140000
+ #endif
+@@ -121,6 +129,10 @@ static void cocoa_gl_switch(DisplayChangeListener *dcl,
+ 
+ static void cocoa_gl_render(void);
+ 
++#ifdef USE_METAL
++static void cocoa_metal_draw_done(bool drawn);
++#endif
++
+ static bool cocoa_gl_is_compatible_dcl(DisplayGLCtx *dgc,
+                                        DisplayChangeListener *dcl);
+ 
+@@ -273,6 +285,10 @@ @interface QemuCocoaView : NSView
+     CFMachPortRef eventsTap;
+     CGColorSpaceRef colorspace;
+     CALayer *cursorLayer;
++#ifdef USE_METAL
++    CAMetalLayer *metalLayer;
++    id<MTLCommandQueue> metalQueue;
++#endif
+     QEMUCursor *cursor;
+     int mouseX;
+     int mouseY;
+@@ -287,6 +303,10 @@ - (bool) handleEventLocked:(NSEvent *)event;
+ - (void) notifyMouseModeChange;
+ - (BOOL) isMouseGrabbed;
+ - (void) raiseAllKeys;
++#ifdef USE_METAL
++- (void) drawMetalTexture:(id<MTLTexture>)texture;
++- (void) hideMetalLayer;
++#endif
+ @end
+ 
+ QemuCocoaView *cocoaView;
+@@ -359,6 +379,10 @@ - (void) dealloc
+ 
+     CGColorSpaceRelease(colorspace);
+     [cursorLayer release];
++#ifdef USE_METAL
++    [metalLayer release];
++    [metalQueue release];
++#endif
+     cursor_unref(cursor);
+     [super dealloc];
+ }
+@@ -1196,6 +1220,73 @@ - (void) notifyMouseModeChange {
+ }
+ - (BOOL) isMouseGrabbed {return isMouseGrabbed;}
+ 
++#ifdef USE_METAL
++- (void) drawMetalTexture:(id<MTLTexture>)texture
++{
++    @autoreleasepool {
++        CGSize size = CGSizeMake([texture width], [texture height]);
++        id<CAMetalDrawable> drawable;
++        id<MTLCommandBuffer> commands;
++        id<MTLBlitCommandEncoder> blit;
++
++        [CATransaction begin];
++        [CATransaction setDisableActions:YES];
++        if (!metalLayer) {
++            metalLayer = [[CAMetalLayer alloc] init];
++            [metalLayer setDevice:[texture device]];
++            [metalLayer setFramebufferOnly:NO];
++            /* ANGLE's layer is sRGB too; untagged, colours come out stronger */
++            [metalLayer setColorspace:colorspace];
++            [metalLayer setAutoresizingMask:kCALayerWidthSizable |
++                                            kCALayerHeightSizable];
++            /* above ANGLE's layer; the cursor's zPosition keeps it on top */
++            [[self layer] addSublayer:metalLayer];
++            metalQueue = [[texture device] newCommandQueue];
++        }
++        /*
++         * The drawables have the guest's size, and Core Animation scales them
++         * to the window. Setting their size or format discards them all, so
++         * only do that when it changes.
++         */
++        if ([metalLayer pixelFormat] != [texture pixelFormat]) {
++            [metalLayer setPixelFormat:[texture pixelFormat]];
++        }
++        if (!CGSizeEqualToSize([metalLayer drawableSize], size)) {
++            [metalLayer setDrawableSize:size];
++        }
++        [metalLayer setFrame:[[self layer] bounds]];
++        [metalLayer setMagnificationFilter:qatomic_read(&zoom_interpolation) ?
++                                           kCAFilterLinear : kCAFilterNearest];
++        [metalLayer setHidden:NO];
++        [CATransaction commit];
++
++        drawable = [metalLayer nextDrawable];
++        if (!drawable) {
++            cocoa_metal_draw_done(false);
++            return;
++        }
++
++        commands = [metalQueue commandBuffer];
++        blit = [commands blitCommandEncoder];
++        [blit copyFromTexture:texture toTexture:[drawable texture]];
++        [blit endEncoding];
++        [commands addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
++            cocoa_metal_draw_done(true);
++        }];
++        [commands presentDrawable:drawable];
++        [commands commit];
++    }
++}
++
++- (void) hideMetalLayer
++{
++    [CATransaction begin];
++    [CATransaction setDisableActions:YES];
++    [metalLayer setHidden:YES];
++    [CATransaction commit];
++}
++#endif
++
+ /*
+  * Makes the target think all down keys are being released.
+  * This prevents a stuck key problem, since we will not see
+@@ -2153,9 +2244,160 @@ static void cocoa_gl_destroy_context(DisplayGLCtx *dgc, QEMUGLContext ctx)
+     CGLDestroyContext(ctx);
+ }
+ 
++#ifdef USE_METAL
++
++/*
++ * A surface in shared memory, such as a Venus guest's framebuffer, is drawn
++ * from that memory: Metal wraps it as a texture, and the GPU copies it to the
++ * window. This saves uploading each frame into an OpenGL texture on the CPU.
++ *
++ * The memory is the guest's own buffer. The guest may draw into it again as
++ * soon as it has flipped to another one, so it is read when the guest flushes
++ * it, not at the next refresh. Only one read is in flight at a time, so that a
++ * guest which flips faster than the screen refreshes cannot use up the layer's
++ * drawables. A flush during a read is served when the read is done.
++ *
++ * The approach is from UTM's QEMU and virglrenderer, by Joelle van Dyne.
++ *
++ * All of this state belongs to the main loop.
++ */
++static id<MTLDevice> metal_device;
++static id<MTLTexture> metal_texture; /* the current surface, or nil */
++static bool metal_reading;
++static bool metal_shown;
++
++/*
++ * Wrap a surface's shared memory as a texture. Returns nil if it has none or
++ * if Metal cannot use its layout; it is then uploaded like any other surface.
++ */
++static id<MTLTexture> cocoa_metal_wrap_surface(DisplaySurface *s)
++{
++    MTLTextureDescriptor *desc;
++    MTLPixelFormat format;
++    id<MTLBuffer> buffer;
++    id<MTLTexture> texture;
++    NSUInteger align;
++    struct stat st;
++    size_t offset, size;
++    void *map;
++
++    if (!metal_device || s->share_handle == SHAREABLE_NONE) {
++        return nil;
++    }
++
++    switch (surface_format(s)) {
++    case PIXMAN_x8r8g8b8:
++    case PIXMAN_a8r8g8b8:
++        format = MTLPixelFormatBGRA8Unorm;
++        break;
++    case PIXMAN_x8b8g8r8:
++    case PIXMAN_a8b8g8r8:
++        format = MTLPixelFormatRGBA8Unorm;
++        break;
++    default:
++        return nil;
++    }
++
++    /*
++     * Metal aborts the process when a texture does not fit its buffer, and
++     * the layout comes from the guest.
++     */
++    align = [metal_device minimumLinearTextureAlignmentForPixelFormat:format];
++    offset = s->share_handle_offset;
++    size = offset + (size_t)surface_stride(s) * surface_height(s);
++    if (offset % align || surface_stride(s) % align ||
++        surface_width(s) > 16384 || surface_height(s) > 16384 ||
++        fstat(s->share_handle, &st) || st.st_size < size) {
++        warn_report_once("cocoa: Metal cannot show the guest's framebuffer "
++                         "directly, copying it instead");
++        return nil;
++    }
++
++    /* Metal wants whole pages */
++    size = ROUND_UP(size, qemu_real_host_page_size());
++    map = mmap(NULL, size, PROT_READ, MAP_SHARED, s->share_handle, 0);
++    if (map == MAP_FAILED) {
++        return nil;
++    }
++    buffer = [metal_device newBufferWithBytesNoCopy:map
++                                             length:size
++                                            options:MTLResourceStorageModeShared
++                                        deallocator:^(void *ptr, NSUInteger len) {
++        munmap(ptr, len);
++    }];
++    if (!buffer) {
++        munmap(map, size);
++        return nil;
++    }
++
++    desc = [[MTLTextureDescriptor alloc] init];
++    desc.pixelFormat = format;
++    desc.width = surface_width(s);
++    desc.height = surface_height(s);
++    desc.storageMode = MTLStorageModeShared;
++    desc.usage = MTLTextureUsageShaderRead;
++    /* the texture keeps the buffer, and so the mapping, alive */
++    texture = [buffer newTextureWithDescriptor:desc
++                                        offset:offset
++                                   bytesPerRow:surface_stride(s)];
++    [desc release];
++    [buffer release];
++    return texture;
++}
++
++static bool cocoa_metal_active(void)
++{
++    return metal_texture && !gl_scanout_borrow;
++}
++
++static void cocoa_metal_draw(void)
++{
++    id<MTLTexture> texture = [metal_texture retain];
++
++    gl_dirty = false;
++    metal_reading = true;
++    metal_shown = true;
++    dispatch_async(dispatch_get_main_queue(), ^{
++        [cocoaView drawMetalTexture:texture];
++        [texture release];
++    });
++}
++
++static void cocoa_metal_draw_done_bh(void *opaque)
++{
++    bool drawn = opaque;
++
++    metal_reading = false;
++    if (!drawn) {
++        /* there was no drawable, so try again at the next refresh */
++        gl_dirty = true;
++    } else if (gl_dirty && cocoa_metal_active()) {
++        cocoa_metal_draw();
++    }
++}
++
++/* Called from any thread when the GPU has read the texture, or can't. */
++static void cocoa_metal_draw_done(bool drawn)
++{
++    aio_bh_schedule_oneshot(qemu_get_aio_context(), cocoa_metal_draw_done_bh,
++                            (void *)(uintptr_t)drawn);
++}
++
++#endif
++
+ static void cocoa_gl_update(DisplayChangeListener *dcl,
+                             int x, int y, int w, int h)
+ {
++#ifdef USE_METAL
++    if (cocoa_metal_active()) {
++        gl_dirty = true;
++        if (!metal_reading) {
++            cocoa_metal_draw();
++        }
++        return;
++    }
++#endif
++
+     with_gl_view_ctx(^{
+         surface_gl_update_texture(dgc.gls, surface, x, y, w, h);
+         gl_dirty = true;
+@@ -2165,9 +2407,19 @@ static void cocoa_gl_update(DisplayChangeListener *dcl,
+ static void cocoa_gl_switch(DisplayChangeListener *dcl,
+                             DisplaySurface *new_surface)
+ {
++    bool upload = true;
++
++#ifdef USE_METAL
++    [metal_texture release];
++    metal_texture = cocoa_metal_wrap_surface(new_surface);
++    upload = !metal_texture;
++#endif
++
+     with_gl_view_ctx(^{
+         surface_gl_destroy_texture(dgc.gls, surface);
+-        surface_gl_create_texture(dgc.gls, new_surface);
++        if (upload) {
++            surface_gl_create_texture(dgc.gls, new_surface);
++        }
+     });
+ 
+     cocoa_switch(dcl, new_surface);
+@@ -2199,6 +2451,15 @@ static void cocoa_gl_refresh(DisplayChangeListener *dcl)
+ {
+     cocoa_refresh(dcl);
+ 
++#ifdef USE_METAL
++    if (cocoa_metal_active()) {
++        if (gl_dirty && !metal_reading) {
++            cocoa_metal_draw();
++        }
++        return;
++    }
++#endif
++
+     if (gl_dirty) {
+         gl_dirty = false;
+ 
+@@ -2208,6 +2469,14 @@ static void cocoa_gl_refresh(DisplayChangeListener *dcl)
+                 cocoa_gl_render();
+                 eglSwapBuffers(qemu_egl_display, egl_surface);
+             });
++#ifdef USE_METAL
++            if (metal_shown) {
++                metal_shown = false;
++                dispatch_async(dispatch_get_main_queue(), ^{
++                    [cocoaView hideMetalLayer];
++                });
++            }
++#endif
+ 
+             return;
+         }
+@@ -2315,6 +2584,9 @@ static void cocoa_display_init(DisplayState *ds, DisplayOptions *opts)
+             if (!egl_surface) {
+                 exit(1);
+             }
++#ifdef USE_METAL
++            metal_device = MTLCreateSystemDefaultDevice();
++#endif
+ #else
+             error_report("OpenGLES without EGL is not supported - exiting");
+             exit(1);

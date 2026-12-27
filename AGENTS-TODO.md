@@ -105,12 +105,15 @@ the same commit that resolves it.
   copy, `patches/vm-qemu-hvf-blob-subregion.patch`, because vee's needs
   `venus-blob-alignment` under it, which only guest kernels with 4K pages need.
   They are written for QEMU 11.1.4, and also apply to 11.1.2, which
-  `nixpkgs-unstable` is locked to. A fourth, `vm-qemu-shm-scanout.patch`, is
-  ours.
+  `nixpkgs-unstable` is locked to. Two more are ours:
+  `vm-qemu-shm-scanout.patch`, and on top of it `vm-qemu-metal-scanout.patch`,
+  which ports UTM's way of showing frames without a CPU copy.
 - **Undo when**:
   - virglrenderer: nixpkgs-unstable has a release newer than 1.3.0 that
     includes `0ac77b27`
   - each QEMU patch: nixpkgs-unstable's QEMU has that change
+    (for `vm-qemu-metal-scanout.patch`, UTM posted its version upstream as an
+    RFC: https://patchew.org/QEMU/20251219183853.4426-1-j@getutm.app/)
 - **Also check** when `flake.lock` moves QEMU to a new version: the remaining
   patches must still apply. If not, take newer ones from `Benehiko/vee`.
 - **Test**: build the `manzanix-vm-qemu` check (CI can do it), then boot with

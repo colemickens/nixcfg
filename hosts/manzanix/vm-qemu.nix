@@ -3,9 +3,14 @@
 #
 # Guest Vulkan (venus) goes to virglrenderer's render server, which calls the
 # driver that VK_DRIVER_FILES names (KosmicKrisp, from vm-mesa-host.nix). Guest
-# OpenGL is Zink, so it arrives as Vulkan too. QEMU draws its window with OpenGL
-# ES from ANGLE (GLES on Metal), and so does virgl, which stays available to the
-# guest.
+# OpenGL is Zink, so it arrives as Vulkan too. QEMU draws that guest's frames
+# with Metal, straight from shared memory. Everything else in its window, such as
+# the firmware's screen, is drawn with OpenGL ES from ANGLE (GLES on Metal).
+#
+# virgl, virglrenderer's OpenGL renderer, also runs on ANGLE. Zink bypasses it,
+# but QEMU still needs it: it holds the plain 2D screens (firmware, GRUB, the
+# LUKS prompt, the text console) as virgl textures. Guests without Zink can also
+# use it for OpenGL.
 {
   lib,
   angle,
@@ -133,5 +138,7 @@ in
       (qemuPatch "display-pacing" "sha256-OKmw88tLECSOVd0Fio66yk96QH3w/usR/4T5PQ2mN/8=")
       # Showing a guest compositor that renders with Vulkan or Zink.
       ./patches/vm-qemu-shm-scanout.patch
+      # Drawing that memory with Metal instead of uploading it on the CPU.
+      ./patches/vm-qemu-metal-scanout.patch
     ];
   })
