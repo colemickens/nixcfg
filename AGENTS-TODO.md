@@ -65,6 +65,19 @@ the same commit that resolves it.
   `nixos-unstable`, run `nix flake update nixos-unstable` here, and delete its
   part of this item.
 
+## Re-enable the `cosmic` specialisations
+
+- **Added**: 2026-12-27
+- **Where**: `specialisation` in `hosts/manzanix/configuration.nix` and
+  `hosts/zeph/configuration.nix`.
+- **Why**: Aurora patches libinput, so `cosmic-comp`, `cosmic-viewer` and
+  `cosmic-workspaces-epoch` are not in cache.nixos.org for manzanix, and CI
+  takes very long to compile them. zeph does not use Aurora; its entry is off
+  too so that COSMIC is either on or off everywhere.
+- **Undo when** the wait is acceptable, or manzanix's `cosmic` can use nixpkgs'
+  cached COSMIC packages (built with unpatched libinput).
+- **How to undo**: uncomment the line in both files and delete this item.
+
 ## Re-enable the `iosevka-comfy` fonts
 
 - **Added**: 2026-12-27
