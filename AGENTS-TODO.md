@@ -73,3 +73,20 @@ the same commit that resolves it.
   is slow and uses a lot of memory. `iosevka-bin` is prebuilt and stays.
 - **Undo when** a cache has them for the locked `nixos-unstable`.
 - **How to undo**: uncomment the two lines and delete this item.
+
+## Drop the VictoriaTraces changes to the "Nix build farm" dashboard
+
+- **Added**: 2026-12-27
+- **Where**: `profiles/addon-trace-uis-dashboard.jq`, and the Jaeger UI 2.14.0
+  pin in `profiles/addon-trace-uis.nix`. Details and open problems are in
+  [profiles/addon-trace-uis.md](profiles/addon-trace-uis.md).
+- **Why**: the dashboard is written for Tempo, and VictoriaTraces lacks parts of
+  its API. Newer Jaeger UI releases need `/api/v3`, which it does not serve.
+- **Undo when** VictoriaTraces supports what each change works around. They can
+  be dropped one at a time:
+  - `.95` in quantiles: https://github.com/VictoriaMetrics/VictoriaTraces/issues/327
+  - `<<`: https://github.com/VictoriaMetrics/VictoriaTraces/issues/186
+  - instant metrics queries: no upstream issue found as of 2026-12-26
+- **How to undo**: remove that part of the `.jq` file, or update the Jaeger UI
+  pin, then check the panel in Grafana on zeph. Delete this item once nothing is
+  left to undo.
