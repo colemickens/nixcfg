@@ -214,8 +214,10 @@
                   inherit (inputs.nixpkgs-unstable.legacyPackages.${system}) callPackage;
                 in
                 {
-                  # For hosts/manzanix/macos-run-as-vm.sh --graphics=zink.
+                  # For hosts/manzanix/macos-run-as-vm.sh --graphics=zink. The guest's
+                  # Mesa is in manzanix's toplevel.
                   manzanix-vm-qemu = callPackage ./hosts/manzanix/vm-qemu.nix { };
+                  manzanix-vm-kosmickrisp = callPackage ./hosts/manzanix/vm-mesa-host.nix { };
                 }
               )
             );
