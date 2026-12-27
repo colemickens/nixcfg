@@ -53,6 +53,10 @@
       efiUUID = "1F0F-7CA6";
     };
 
+    # Which Mac this disk belongs to; Aurora requires it to pick the Stage 2.
+    # On the Mac it is checked against the device tree.
+    aurora.stage2.board = "j704";
+
     boot.loader.efi.efiSysMountPoint = "/boot/efi";
     fileSystems."/" = {
       device = "/dev/disk/by-label/AURORA_ROOT";
