@@ -38,7 +38,8 @@
 
     nixcfg.desktop.session = lib.mkDefault "biri";
     specialisation = {
-      cosmic.configuration.nixcfg.desktop.session = "cosmic";
+      # disabled: slow to build with Aurora's libinput, see AGENTS-TODO.md
+      # cosmic.configuration.nixcfg.desktop.session = "cosmic";
       tidewm.configuration.nixcfg.desktop.session = "tidewm";
     };
 
