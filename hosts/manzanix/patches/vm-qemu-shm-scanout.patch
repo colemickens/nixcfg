@@ -1,0 +1,155 @@
+virtio-gpu-virgl: show blobs that are shared memory
+
+A guest compositor that renders with Vulkan (Venus), or with OpenGL on top of
+it (Zink), puts blobs on the screen. QEMU shows those only as dma-bufs, which
+macOS does not have, so the window stayed black. virglrenderer can export them
+as shared memory there: map that, and show it like any other surface.
+
+--- a/hw/display/virtio-gpu-virgl.c
++++ b/hw/display/virtio-gpu-virgl.c
+@@ -49,6 +49,7 @@
+     struct virtio_gpu_simple_resource base;
+     MemoryRegion *mr;
+     void *map_fixed;
++    void *scanout_map; /* shared memory shown on a scanout */
+ };
+ 
+ static struct virtio_gpu_virgl_resource *
+@@ -442,6 +443,19 @@
+     }
+ #endif
+ 
++    if (res->scanout_map) {
++        int i;
++
++        for (i = 0; i < g->parent_obj.conf.max_outputs; i++) {
++            if (g->parent_obj.scanout[i].resource_id ==
++                res->base.resource_id) {
++                virtio_gpu_disable_scanout(g, i);
++            }
++        }
++        munmap(res->scanout_map, res->base.blob_size);
++        res->scanout_map = NULL;
++    }
++
+     virgl_renderer_resource_detach_iov(res->base.resource_id,
+                                        &res_iovs,
+                                        &num_iovs);
+@@ -539,6 +553,13 @@
+         return;
+     }
+ 
++    /* A blob in shared memory, see virgl_set_scanout_shm() */
++    if (g->parent_obj.scanout[idx].ds) {
++        qemu_console_update(g->parent_obj.scanout[idx].con,
++                            x, y, width, height);
++        return;
++    }
++
+     qemu_console_gl_update(g->parent_obj.scanout[idx].con, x, y, width, height);
+ }
+ 
+@@ -637,11 +658,13 @@
+         qemu_console_resize(g->parent_obj.scanout[ss.scanout_id].con,
+                             ss.r.width, ss.r.height);
+         virgl_renderer_force_ctx_0();
++        g->parent_obj.scanout[ss.scanout_id].ds = NULL;
+         qemu_console_gl_scanout_texture(
+             g->parent_obj.scanout[ss.scanout_id].con, ss.resource_id,
+             virgl_borrow_texture_for_scanout,
+             ss.r.x, ss.r.y, ss.r.width, ss.r.height);
+     } else {
++        g->parent_obj.scanout[ss.scanout_id].ds = NULL;
+         qemu_console_set_surface(g->parent_obj.scanout[ss.scanout_id].con, NULL);
+         qemu_console_gl_scanout_disable(g->parent_obj.scanout[ss.scanout_id].con);
+     }
+@@ -1014,7 +1037,57 @@
+     if (ret) {
+         cmd->error = VIRTIO_GPU_RESP_ERR_UNSPEC;
+         return;
++    }
++}
++
++/*
++ * Show a blob that is shared memory. Hosts without dma-bufs, such as macOS,
++ * have no other way to share a Venus guest's images. The display reads the
++ * memory like any other surface.
++ */
++static bool virgl_set_scanout_shm(VirtIOGPU *g, uint32_t scanout_id,
++                                  struct virtio_gpu_virgl_resource *res,
++                                  struct virtio_gpu_framebuffer *fb,
++                                  struct virtio_gpu_rect *r)
++{
++    struct virtio_gpu_scanout *scanout = &g->parent_obj.scanout[scanout_id];
++    pixman_image_t *image;
++
++    if (!res->scanout_map) {
++        uint32_t fd_type;
++        void *map;
++        int fd;
++
++        if (virgl_renderer_resource_export_blob(res->base.resource_id,
++                                                &fd_type, &fd)) {
++            return false;
++        }
++        if (fd_type != VIRGL_RENDERER_BLOB_FD_TYPE_SHM) {
++            close(fd);
++            return false;
++        }
++        map = mmap(NULL, res->base.blob_size, PROT_READ, MAP_SHARED, fd, 0);
++        close(fd);
++        if (map == MAP_FAILED) {
++            return false;
++        }
++        res->scanout_map = map;
+     }
++
++    image = pixman_image_create_bits(fb->format, r->width, r->height,
++                                     (void *)((uint8_t *)res->scanout_map +
++                                              fb->offset),
++                                     fb->stride);
++    if (!image) {
++        return false;
++    }
++
++    scanout->ds = qemu_create_displaysurface_pixman(image);
++    pixman_image_unref(image);
++    qemu_console_gl_scanout_disable(scanout->con);
++    qemu_console_set_surface(scanout->con, scanout->ds);
++    virtio_gpu_update_scanout(g, scanout_id, &res->base, fb, r);
++    return true;
+ }
+ 
+ static void virgl_cmd_set_scanout_blob(VirtIOGPU *g,
+@@ -1055,19 +1128,26 @@
+         cmd->error = VIRTIO_GPU_RESP_ERR_INVALID_RESOURCE_ID;
+         return;
+     }
++
++    if (!virtio_gpu_scanout_blob_to_fb(&fb, &ss, res->base.blob_size)) {
++        cmd->error = VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER;
++        return;
++    }
++
++    if (virgl_set_scanout_shm(g, ss.scanout_id, res, &fb, &ss.r)) {
++        g->parent_obj.enable = 1;
++        return;
++    }
++
+     if (res->base.dmabuf_fd < 0) {
+         qemu_log_mask(LOG_GUEST_ERROR, "%s: resource not backed by dmabuf %d\n",
+                       __func__, ss.resource_id);
+         cmd->error = VIRTIO_GPU_RESP_ERR_UNSPEC;
+-        return;
+-    }
+-
+-    if (!virtio_gpu_scanout_blob_to_fb(&fb, &ss, res->base.blob_size)) {
+-        cmd->error = VIRTIO_GPU_RESP_ERR_INVALID_PARAMETER;
+         return;
+     }
+ 
+     g->parent_obj.enable = 1;
++    g->parent_obj.scanout[ss.scanout_id].ds = NULL;
+     if (virtio_gpu_update_dmabuf(g, ss.scanout_id, &res->base, &fb, &ss.r)) {
+         qemu_log_mask(LOG_GUEST_ERROR, "%s: failed to update dmabuf\n",
+                       __func__);

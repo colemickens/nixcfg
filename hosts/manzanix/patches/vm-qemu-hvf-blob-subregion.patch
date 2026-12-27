@@ -1,0 +1,41 @@
+virtio-gpu-virgl: map blobs as subregions under HVF
+
+Venus maps GPU memory into the guest as blobs. QEMU normally mmaps them over
+its own pages with MAP_FIXED, which Hypervisor.framework does not notice, so
+the guest reads stale memory and Vulkan fails to start. Use the other method,
+a memory subregion, under HVF.
+
+From Benehiko/vee's qemu-11.1.4-hvf-blob-subregion.patch, redone without
+qemu-11.1.4-venus-blob-alignment.patch, which only guests with 4K pages need.
+
+--- a/hw/display/virtio-gpu-virgl.c
++++ b/hw/display/virtio-gpu-virgl.c
+@@ -19,6 +19,7 @@
+ #include "hw/virtio/virtio-gpu.h"
+ #include "hw/virtio/virtio-gpu-bswap.h"
+ #include "hw/virtio/virtio-gpu-pixman.h"
++#include "system/hvf.h"
+ 
+ #include "ui/egl-helpers.h"
+ 
+@@ -185,8 +186,18 @@
+         return -EBUSY;
+     }
+ 
+-    ret = virgl_renderer_resource_map_fixed(res->base.resource_id,
+-                                            gl->hostmem_mmap + offset);
++    /*
++     * MAP_FIXED replaces QEMU's pages under the hostmem window. KVM follows
++     * that through the host page tables, but Hypervisor.framework keeps the
++     * guest mapping it made of the original pages, so the guest would keep
++     * reading those instead of the blob. Map a subregion there instead.
++     */
++    if (hvf_enabled()) {
++        ret = -EOPNOTSUPP;
++    } else {
++        ret = virgl_renderer_resource_map_fixed(res->base.resource_id,
++                                                gl->hostmem_mmap + offset);
++    }
+     switch (ret) {
+     case 0:
+         res->map_fixed = gl->hostmem_mmap + offset;

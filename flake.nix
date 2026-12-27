@@ -209,6 +209,15 @@
               lib.mapAttrs' (
                 name: host: lib.nameValuePair "darwinConfig-${name}" host.system
               ) darwinConfigurations
+              // (
+                let
+                  inherit (inputs.nixpkgs-unstable.legacyPackages.${system}) callPackage;
+                in
+                {
+                  # For hosts/manzanix/macos-run-as-vm.sh --graphics=zink.
+                  manzanix-vm-qemu = callPackage ./hosts/manzanix/vm-qemu.nix { };
+                }
+              )
             );
           in
           linuxChecks

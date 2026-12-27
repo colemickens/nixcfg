@@ -93,3 +93,30 @@ the same commit that resolves it.
 - **How to undo**: remove that part of the `.jq` file, or update the Jaeger UI
   pin, then check the panel in Grafana on zeph. Delete this item once nothing is
   left to undo.
+
+## Drop manzanix's virglrenderer pin and QEMU patches
+
+- **Added**: 2026-12-24
+- **Where**: `hosts/manzanix/vm-qemu.nix`, used by `macos-run-as-vm.sh --graphics=zink`.
+- **Why**: nixpkgs' virglrenderer 1.3.0 lacks macOS venus support, so it is
+  pinned to upstream commit `0ac77b27`, with `venus-protocol` v1.1.3 beside it.
+  QEMU takes three patches from `Benehiko/vee` that are not upstream:
+  `cocoa-gl`, `display-pacing` and `hvf-blob-subregion`. The last is our own
+  copy, `patches/vm-qemu-hvf-blob-subregion.patch`, because vee's needs
+  `venus-blob-alignment` under it, which only guest kernels with 4K pages need.
+  They are written for QEMU 11.1.4, and also apply to 11.1.2, which
+  `nixpkgs-unstable` is locked to. A fourth, `vm-qemu-shm-scanout.patch`, is
+  ours.
+- **Undo when**:
+  - virglrenderer: nixpkgs-unstable has a release newer than 1.3.0 that
+    includes `0ac77b27`
+  - each QEMU patch: nixpkgs-unstable's QEMU has that change
+- **Also check** when `flake.lock` moves QEMU to a new version: the remaining
+  patches must still apply. If not, take newer ones from `Benehiko/vee`.
+- **Test**: build the `manzanix-vm-qemu` check (CI can do it), then boot with
+  `--graphics=zink`.
+- **How to undo**: remove the `virglrenderer` override's `version`, `src`,
+  `postPatch` and `nativeBuildInputs` along with `venus-protocol` (keep
+  `libepoxy`, `vulkanSupport` and `check-gl-errors`), or the QEMU patch's
+  `qemuPatch` line. Keep `patches` too until the next item is resolved: it holds
+  `vm-virglrenderer-shm-sharing.patch`. Delete this item once both are gone.
