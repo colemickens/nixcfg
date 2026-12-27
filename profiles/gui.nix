@@ -59,7 +59,7 @@
     programs.noisetorch.enable = true;
 
     home-manager.users.cole =
-      { pkgs, config, ... }@hm:
+      { pkgs, config, ... }:
 
       let
         xdgFirefoxApp = profile: icon: hidden: ''
@@ -107,12 +107,6 @@
         xdg.dataFile."applications/firefox.desktop".text = xdgFirefoxApp "none" "firefox" true;
 
         services = {
-          pass-secret-service = {
-            enable = true;
-            # verbose = true;
-            # copied from profiles/interactive -> PASSWORD_STORE_DIR
-            storePath = "${hm.config.xdg.dataHome}/password-store";
-          };
           gpg-agent.pinentry.package = pkgs.pinentry-egui;
           gpg-agent.pinentry.program = "pinentry-egui";
         };
