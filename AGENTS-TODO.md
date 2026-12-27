@@ -91,22 +91,6 @@ the same commit that resolves it.
   pin, then check the panel in Grafana on zeph. Delete this item once nothing is
   left to undo.
 
-## Update `aurora` to fix `lsp-plugins` on `manzanix`
-
-- **Added**: 2026-12-27
-- **Where**: the `aurora` input in `flake.lock`, at `5e8c2f16`.
-- **Why**: `manzanix` does not build, which fails the aarch64-linux CI. The
-  overlay in nixos-aurora patches `lsp-plugins`, and at that rev the patch does
-  not apply to 1.2.38:
-
-  > 1 out of 2 hunks FAILED -- saving rejects to file modules/lsp-plugins-loud-comp/src/main/plug/loud_comp.cpp.rej
-
-- **Undo when**: now. `62bce4b` ("lsp-plugins: support 1.2.38") is on
-  `colemickens/main` of `colemickens/nixos-aurora`. The `tmp-manzanix-vm-metal`
-  branch already has an `aurora` update that includes it.
-- **How to undo**: run `nix flake update aurora`, or land that branch, check that
-  `manzanix` builds, and delete this item.
-
 ## Drop manzanix's virglrenderer pin and QEMU patches
 
 - **Added**: 2026-12-24
