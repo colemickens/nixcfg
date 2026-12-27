@@ -47,6 +47,8 @@
 
     boot.loader.grub.timeoutStyle = "menu";
     boot.loader.grub.timeout = 5;
+    # macos-run-as-vm.sh: show the LUKS prompt on a virtio-gpu display.
+    boot.initrd.availableKernelModules = [ "virtio_gpu" ];
 
     environment.variables.NH_OS_FLAKE = "/home/cole/code/nixcfg";
 
@@ -62,7 +64,8 @@
     };
 
     # Which Mac this disk belongs to; Aurora requires it to pick the Stage 2.
-    # On the Mac it is checked against the device tree.
+    # On the Mac it is checked against the device tree. In macos-run-as-vm.sh
+    # there is no Apple device tree, so nothing checks it there.
     aurora.stage2.board = "j704";
 
     boot.loader.efi.efiSysMountPoint = "/boot/efi";
