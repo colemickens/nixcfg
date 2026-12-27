@@ -36,7 +36,8 @@
 #   --dry-run   run every check, print the command, and exit without
 #               starting nbdkit or QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
-#               `nixos-rebuild switch` in the guest to reinstall GRUB)
+#               `nixos-rebuild switch` or `boot` in the guest, which
+#               reinstalls GRUB and stages this Mac's Stage 2)
 #   --ramfb     use a ramfb display instead of virtio-gpu, for generations
 #               whose initrd lacks virtio_gpu (the screen goes dark at boot
 #               and hides the LUKS prompt)
@@ -174,6 +175,9 @@ else
 fi
 
 echo "ESP:  $esp_dev ($([[ $esp_rw -eq 1 ]] && echo "read-write" || echo "copied to $esp_copy; real ESP untouched"))"
+if [[ $esp_rw -eq 0 ]]; then
+  echo "note: don't run nixos-rebuild switch or boot in this VM; its ESP changes are lost. Use --esp-rw for that." >&2
+fi
 echo "BOOT: $boot_dev (read-write)"
 echo "ROOT: $root_dev (read-write)"
 
