@@ -43,10 +43,10 @@ the same commit that resolves it.
   cherry-pick if it is still there (it should be empty), run
   `nix flake update nixpkgs-unstable` here, and delete this item.
 
-## Drop the `rivalcfg`, `isd` and `cosmic-ext-ctl` build fixes
+## Drop the build fixes on `colemickens/nixos-unstable`
 
 - **Added**: 2026-12-26
-- **Where**: three commits on the `colemickens/nixos-unstable` branch of
+- **Where**: five commits on the `colemickens/nixos-unstable` branch of
   `colemickens/nixpkgs`, not in this repo.
 - **Why**: without them the graphical Linux hosts do not build:
   - `rivalcfg` needs flit-core 3, nixpkgs moved to 4. Cherry-picked from
@@ -55,6 +55,10 @@ the same commit that resolves it.
     https://github.com/NixOS/nixpkgs/pull/607351.
   - `cosmic-ext-ctl`'s tests fail on Rust 1.100, so the commit disables them.
     No upstream PR as of 2026-12-26.
+  - `gnustep-base`, which `unar` needs, does not configure with Clang 23.
+    Cherry-picked from https://github.com/NixOS/nixpkgs/pull/607236.
+  - `iosevka`, and so `iosevka-comfy`, passes npm a flag it now rejects.
+    Cherry-picked from https://github.com/NixOS/nixpkgs/pull/607305.
 - **Undo when** upstream `nixos-unstable` builds each package. They can be
   dropped one at a time.
 - **How to undo**: drop the commit while rebasing the branch onto upstream
