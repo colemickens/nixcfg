@@ -40,17 +40,6 @@
     specialisation = {
       cosmic.configuration.nixcfg.desktop.session = "cosmic";
       tidewm.configuration.nixcfg.desktop.session = "tidewm";
-      # For macos-run-as-vm.sh --zink only: OpenGL as Zink on the Mac's Vulkan.
-      vm.configuration = {
-        hardware.graphics.package = lib.mkForce (
-          import ./vm-zink.nix {
-            pkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-          }
-        );
-        # Aurora's are for the real GPU, and its lavapipe collides with Mesa's.
-        hardware.graphics.extraPackages = lib.mkForce [ ];
-        environment.sessionVariables.MESA_LOADER_DRIVER_OVERRIDE = "zink";
-      };
     };
 
     boot.loader.grub.timeoutStyle = "menu";

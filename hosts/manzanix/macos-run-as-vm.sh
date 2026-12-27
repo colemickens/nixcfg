@@ -32,7 +32,7 @@
 # is on an internal disk, has the expected type and size, is not mounted by
 # macOS, and is not held open by any process; any mismatch aborts.
 #
-# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl | --metal | --venus | --zink]
+# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--ramfb | --gl | --metal | --venus]
 #   --dry-run   run every check, print the command, and exit without
 #               starting nbdkit or QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
@@ -49,9 +49,6 @@
 #               built from vm-metal.nix
 #   --venus     --metal plus guest Vulkan: Mesa's venus driver in the guest,
 #               KosmicKrisp (Vulkan on Metal) on this Mac
-#   --zink      --venus with an experimental KosmicKrisp that has what Zink
-#               (OpenGL on Vulkan) needs; pick the "vm" specialisation in
-#               GRUB's menu, which works with no other option
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
 #              QEMU (path to a qemu-system-aarch64) and NBDKIT (path to
@@ -87,7 +84,6 @@ ramfb=0
 gl=0
 metal=0
 venus=0
-zink=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
@@ -96,7 +92,6 @@ for arg in "$@"; do
     --gl) gl=1 ;;
     --metal) metal=1 ;;
     --venus) venus=1 ;;
-    --zink) zink=1 ;;
     -h | --help)
       sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
@@ -161,12 +156,7 @@ parent() { plist_get ParentWholeDisk "$1"; }
 [[ "$(parent "$esp_dev")" == "$(parent "$boot_dev")" && "$(parent "$boot_dev")" == "$(parent "$root_dev")" ]] ||
   die "the Aurora partitions are not all on the same disk"
 
-# Every build below links its result in $ROOTS_DIR, which makes it a GC root.
-# Otherwise Nix deletes the VM's tools whenever the VM isn't running. A mode's
-# links stay until its next run replaces them; delete the directory to let go
-# of them all.
-ROOTS_DIR="$STATE_DIR/gcroots"
-mkdir -p "$STATE_DIR" "$ROOTS_DIR"
+mkdir -p "$STATE_DIR"
 esp_copy="$STATE_DIR/esp.img"
 if [[ $esp_rw -eq 1 ]]; then
   esp_file="$esp_dev"
@@ -182,13 +172,10 @@ echo "BOOT: $boot_dev (read-write)"
 echo "ROOT: $root_dev (read-write)"
 
 build() { # build <attr> -> store path
-  nix build --out-link "$ROOTS_DIR/$1" --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
+  nix build --no-link --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1"
 }
 
-[[ $((ramfb + gl + metal + venus + zink)) -le 1 ]] || die "--ramfb, --gl, --metal, --venus and --zink are exclusive"
-# --zink is --venus with another Vulkan driver.
-kosmickrisp=kosmickrisp
-[[ $zink -eq 1 ]] && venus=1 kosmickrisp=kosmickrispZink
+[[ $((ramfb + gl + metal + venus)) -le 1 ]] || die "--ramfb, --gl, --metal and --venus are exclusive"
 # --venus is --metal with a Vulkan device.
 [[ $venus -eq 1 ]] && metal=1
 
@@ -196,7 +183,7 @@ kosmickrisp=kosmickrisp
 # virglrenderer on macOS) and ANGLE, which provides its EGL and GLES. --metal
 # needs vm-metal.nix's QEMU, which finds ANGLE by itself.
 vm_build() { # vm_build <file> <attr> -> store path
-  nix build --impure --out-link "$ROOTS_DIR/${1%.nix}-${2%.out}" --print-out-paths --expr "
+  nix build --impure --no-link --print-out-paths --expr "
     (import $REPO_DIR/hosts/manzanix/$1 {
       pkgs = (builtins.getFlake \"git+file://$REPO_DIR\").inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
     }).$2"
@@ -216,7 +203,7 @@ elif [[ -z "${QEMU:-}" ]]; then
 fi
 [[ -x "$QEMU" ]] || die "not executable: $QEMU"
 if [[ $venus -eq 1 ]]; then
-  vk_icd="$(vm_build vm-metal.nix "$kosmickrisp.out")/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"
+  vk_icd="$(vm_build vm-metal.nix kosmickrisp.out)/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"
   [[ -f "$vk_icd" ]] || die "no Vulkan driver manifest: $vk_icd"
 fi
 fw_dir="$(cd "$(dirname "$QEMU")/../share/qemu" && pwd)"
@@ -232,7 +219,7 @@ fw_vars_template="$fw_dir/edk2-arm-vars.fd"
 #   carry the real PARTUUIDs instead of random ones.
 if [[ -z "${NBDKIT:-}" ]]; then
   echo "building patched nbdkit from $REPO_DIR's nixpkgs-unstable..."
-  NBDKIT="$(nix build --impure --out-link "$ROOTS_DIR/nbdkit" --print-out-paths --expr "
+  NBDKIT="$(nix build --impure --no-link --print-out-paths --expr "
     let pkgs = (builtins.getFlake \"git+file://$REPO_DIR\").inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
     in pkgs.nbdkit.overrideAttrs (o: {
       patches = (o.patches or [ ]) ++ [
@@ -308,7 +295,6 @@ if [[ $gl -eq 1 ]]; then
 elif [[ $metal -eq 1 ]]; then
   run_env=(ANGLE_DEFAULT_PLATFORM=metal)
   [[ $venus -eq 1 ]] && run_env+=("VK_DRIVER_FILES=$vk_icd")
-  [[ $zink -eq 1 ]] && run_env+=(MESA_KK_EXPERIMENTAL=all)
   run_cmd="$(printf '%q ' env "${run_env[@]}")"
 fi
 run_cmd+="$(printf '%q ' "$QEMU" "${qemu_args[@]}")"
