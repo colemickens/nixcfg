@@ -10,6 +10,7 @@
       imports = [ inputs.rex.homeManagerModules.default ];
 
       services.rex.enable = true;
+      services.rex.tailscale.enable = true;
     };
   };
 }
