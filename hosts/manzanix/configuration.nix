@@ -40,7 +40,7 @@
     specialisation = {
       # disabled: slow to build with Aurora's libinput, see AGENTS-TODO.md
       # cosmic.configuration.nixcfg.desktop.session = "cosmic";
-      tidewm.configuration.nixcfg.desktop.session = "tidewm";
+      # tidewm.configuration.nixcfg.desktop.session = "tidewm";
     };
 
     boot.loader.grub.timeoutStyle = "menu";
