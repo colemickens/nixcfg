@@ -39,7 +39,7 @@
 #               `nixos-rebuild switch` or `boot` in the guest, which
 #               reinstalls GRUB and stages this Mac's Stage 2)
 #   --graphics=zink|software|ramfb
-#               how the guest draws, see below; the default is software
+#               how the guest draws, see below; the default is zink
 #
 # Graphics modes, all in QEMU's own window:
 #   zink        virtio-gpu with the Mac's GPU behind it: Vulkan and OpenGL 4.6.
@@ -49,7 +49,8 @@
 #               vm-mesa-host.nix. GRUB boots the "vm" specialisation by default,
 #               which works only in this mode.
 #   software    virtio-gpu without acceleration: the guest draws everything on
-#               the CPU. Uses nixpkgs' plain QEMU. For getting at the install.
+#               the CPU. Uses nixpkgs' plain QEMU. For getting at the install
+#               when zink does not work.
 #   ramfb       the same, but with a ramfb display instead of virtio-gpu: the
 #               guest only draws into the framebuffer the firmware set up. For
 #               generations whose initrd lacks virtio_gpu (the screen goes dark
@@ -84,7 +85,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 dry_run=0
 esp_rw=0
-graphics=software
+graphics=zink
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
