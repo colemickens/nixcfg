@@ -67,7 +67,8 @@ in
     nixcfg.desktop.session = lib.mkDefault "tidewm";
     specialisation = {
       biri.configuration.nixcfg.desktop.session = "biri";
-      cosmic.configuration.nixcfg.desktop.session = "cosmic";
+      # disabled along with manzanix's, see AGENTS-TODO.md
+      # cosmic.configuration.nixcfg.desktop.session = "cosmic";
     };
 
     nix = {
