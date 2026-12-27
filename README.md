@@ -33,7 +33,8 @@ nix flake check --all-systems --no-build
 `toplevels.<host>` is shorthand for
 `nixosConfigurations.<host>.config.system.build.toplevel`. The flake reuses those
 derivations for native Linux checks. [CI](.github/workflows/build.yaml) also
-checks Manzana on macOS and Manzanix's FEX Mesa package on x86-64 Linux.
+checks Manzana and the [VM](#manzanix-in-a-vm)'s QEMU and KosmicKrisp on macOS,
+and Manzanix's FEX Mesa package on x86-64 Linux.
 [The RISC-V workflow](.github/workflows/risky.yaml) builds JupiterTwo and the
 installer system separately.
 
@@ -57,6 +58,29 @@ These are personal recovery images. Review the [installer defaults](images/insta
 and [user account](profiles/user-cole.nix) before using them elsewhere. They
 include console autologin, my authorized SSH public keys, and an interactive
 Tailscale login.
+
+## Manzanix in a VM
+
+[macos-run-as-vm.sh](hosts/manzanix/macos-run-as-vm.sh) boots Manzanix's real
+install in QEMU, from macOS on the same Mac:
+
+```sh
+hosts/manzanix/macos-run-as-vm.sh --dry-run  # only check, and print the command
+hosts/manzanix/macos-run-as-vm.sh
+```
+
+**The VM writes to the real `/boot` and root partitions.** It gets a throwaway
+copy of the ESP, so pass `--esp-rw` before running `nixos-rebuild switch` or
+`boot` in it. It cannot reach the macOS partitions.
+
+`--graphics` sets how the guest draws:
+
+- `zink`, the default: Vulkan and OpenGL 4.6 on the Mac's GPU
+- `software`: no acceleration, for when `zink` doesn't work
+- `ramfb`: a basic framebuffer, for generations without `virtio_gpu` in the initrd
+
+`--help` explains the rest. The script only works on this Mac: it looks for the
+partitions by UUID.
 
 ## Where to make changes
 
