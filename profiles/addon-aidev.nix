@@ -29,19 +29,24 @@ in
         };
       };
 
+    # The web UIs are served on every interface, but the firewall only lets
+    # tailscale0 reach them. -enableTCP6 makes them listen on IPv6 as well.
     services.victoriametrics = {
       enable = true;
-      listenAddress = "127.0.0.1:8428";
+      listenAddress = ":8428";
+      extraOptions = [ "-enableTCP6" ];
     };
 
     services.victorialogs = {
       enable = true;
-      listenAddress = "127.0.0.1:9428";
+      listenAddress = ":9428";
+      extraOptions = [ "-enableTCP6" ];
     };
 
     services.victoriatraces = {
       enable = true;
-      listenAddress = "127.0.0.1:10428";
+      listenAddress = ":10428";
+      extraOptions = [ "-enableTCP6" ];
     };
 
     services.opentelemetry-collector = {
