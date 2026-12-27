@@ -38,10 +38,16 @@
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
 #               `nixos-rebuild switch` or `boot` in the guest, which
 #               reinstalls GRUB and stages this Mac's Stage 2)
-#   --graphics=software|ramfb
+#   --graphics=zink|software|ramfb
 #               how the guest draws, see below; the default is software
 #
 # Graphics modes, all in QEMU's own window:
+#   zink        virtio-gpu with the Mac's GPU behind it: Vulkan and OpenGL 4.6.
+#               For a usable desktop. Mesa's venus driver in the guest,
+#               KosmicKrisp (Vulkan on Metal) on this Mac, and Zink (OpenGL on
+#               Vulkan) on top. QEMU is built from vm-qemu.nix, KosmicKrisp from
+#               vm-mesa-host.nix. GRUB boots the "vm" specialisation by default,
+#               which works only in this mode.
 #   software    virtio-gpu without acceleration: the guest draws everything on
 #               the CPU. Uses nixpkgs' plain QEMU. For getting at the install.
 #   ramfb       the same, but with a ramfb display instead of virtio-gpu: the
@@ -83,9 +89,9 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     --esp-rw) esp_rw=1 ;;
-    --graphics=software | --graphics=ramfb) graphics="${arg#*=}" ;;
+    --graphics=zink | --graphics=software | --graphics=ramfb) graphics="${arg#*=}" ;;
     --graphics | --graphics=*)
-      echo "use --graphics=software or --graphics=ramfb" >&2
+      echo "use --graphics=zink, --graphics=software or --graphics=ramfb" >&2
       exit 2
       ;;
     -h | --help)
@@ -176,12 +182,25 @@ build() { # build <attr> -> store path; ^out leaves out man pages, which some pa
   nix build --out-link "$ROOTS_DIR/$1" --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1^out"
 }
 
-# QEMU and its edk2 firmware.
-if [[ -z "${QEMU:-}" ]]; then
+# QEMU and its edk2 firmware. zink needs vm-qemu.nix's QEMU, and
+# KosmicKrisp from vm-mesa-host.nix.
+vm_build() { # vm_build <name of a .nix file beside this script> -> store path
+  nix build --impure --out-link "$ROOTS_DIR/$1" --print-out-paths --expr "
+    ((builtins.getFlake \"git+file://$REPO_DIR\").inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin.callPackage
+      $REPO_DIR/hosts/manzanix/$1.nix { }).out"
+}
+if [[ $graphics == zink && -z "${QEMU:-}" ]]; then
+  echo "building the patched qemu (vm-qemu.nix)..."
+  QEMU="$(vm_build vm-qemu)/bin/qemu-system-aarch64"
+elif [[ -z "${QEMU:-}" ]]; then
   echo "building qemu from $REPO_DIR's nixpkgs-unstable..."
   QEMU="$(build qemu)/bin/qemu-system-aarch64"
 fi
 [[ -x "$QEMU" ]] || die "not executable: $QEMU"
+if [[ $graphics == zink ]]; then
+  vk_icd="$(vm_build vm-mesa-host)/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"
+  [[ -f "$vk_icd" ]] || die "no Vulkan driver manifest: $vk_icd"
+fi
 fw_dir="$(cd "$(dirname "$QEMU")/../share/qemu" && pwd)"
 fw_code="$fw_dir/edk2-aarch64-code.fd"
 fw_vars_template="$fw_dir/edk2-arm-vars.fd"
@@ -240,6 +259,9 @@ machine_args=(
 # works there with no module.
 if [[ $graphics == ramfb ]]; then
   display=(-device ramfb -display cocoa)
+elif [[ $graphics == zink ]]; then
+  # hostmem is guest address space for mapping Vulkan memory, not RAM.
+  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es)
 else
   display=(-device virtio-gpu-pci -display cocoa)
 fi
@@ -266,7 +288,21 @@ qemu_args=(
   -device virtio-blk-pci,drive=disk,bootindex=0
 )
 
-vm_cmd=(sudo "$QEMU" "${qemu_args[@]}")
+# GRUB boots the "vm" specialisation when it sees this (configuration.nix).
+[[ $graphics == zink ]] && qemu_args+=(-smbios type=1,family=manzanix-zink)
+
+vm_cmd=(sudo)
+if [[ $graphics == zink ]]; then
+  # sudo clears the environment, so set these inside the command. QEMU draws
+  # its window with ANGLE, which renders with Metal.
+  vm_cmd+=(
+    env
+    ANGLE_DEFAULT_PLATFORM=metal
+    "VK_DRIVER_FILES=$vk_icd"
+    MESA_KK_EXPERIMENTAL=all
+  )
+fi
+vm_cmd+=("$QEMU" "${qemu_args[@]}")
 
 if [[ $dry_run -eq 1 ]]; then
   echo
