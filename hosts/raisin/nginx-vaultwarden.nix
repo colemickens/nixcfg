@@ -37,6 +37,11 @@ in
           addr = "0.0.0.0";
           ssl = true;
         }
+        {
+          port = 443;
+          addr = "[::]";
+          ssl = true;
+        }
       ];
 
       addSSL = true;
@@ -60,6 +65,11 @@ in
         {
           port = 443;
           addr = "0.0.0.0";
+          ssl = true;
+        }
+        {
+          port = 443;
+          addr = "[::]";
           ssl = true;
         }
       ];
