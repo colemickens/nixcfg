@@ -64,9 +64,9 @@ in
 
     nixcfg.common.hostColor = "magenta";
 
-    nixcfg.desktop.session = lib.mkDefault "tidewm";
+    nixcfg.desktop.session = lib.mkDefault "biri";
     specialisation = {
-      biri.configuration.nixcfg.desktop.session = "biri";
+      # tidewm.configuration.nixcfg.desktop.session = "tidewm";
       # disabled along with manzanix's, see AGENTS-TODO.md
       # cosmic.configuration.nixcfg.desktop.session = "cosmic";
     };
