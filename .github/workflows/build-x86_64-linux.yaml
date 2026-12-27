@@ -2,7 +2,7 @@ name: "nixcfg-build-x86_64-linux"
 concurrency: "nixcfg-build-x86_64-linux-${{ github.ref_name }}"
 on:
   push:
-    branches: [ "**" ]
+    branches: [ "main**", "build/**" ]
 jobs:
   "build":
     permissions:
