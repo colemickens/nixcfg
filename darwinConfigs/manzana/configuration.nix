@@ -80,6 +80,8 @@
       NH_FLAKE = "/Users/cole/code/nixcfg";
     };
 
+    environment.systemPath = [ "$HOME/.local/bin" ];
+
     environment.systemPackages = with pkgs; [
       tmux
       gnused
