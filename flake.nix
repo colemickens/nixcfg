@@ -205,6 +205,11 @@
           // darwinChecks
           // lib.optionalAttrs (system == "x86_64-linux") {
             manzanix-aurora-fex-mesa = nixosConfigurations.manzanix.config.aurora.fexMesa.package;
+            # Gets the inputs' sources into the binary cache, so that evaluation
+            # does not depend on the servers they come from. CI only uploads build
+            # outputs and what they refer to, and fetching an input is not a build.
+            # The paths are the same on every system, so one system is enough.
+            flake-input-sources = pkgs.${system}.linkFarm "flake-input-sources" (removeAttrs inputs [ "self" ]);
           }
         );
       };
