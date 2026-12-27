@@ -25,6 +25,7 @@ in
     ../../profiles/addon-devtools.nix
     ../../profiles/addon-gaming.nix
     ../../profiles/addon-laptop.nix
+    ../../profiles/addon-trace-uis.nix
 
     ../../mixins/gfx-radeonsi.nix
 
