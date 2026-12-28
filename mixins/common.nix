@@ -31,6 +31,19 @@ in
       useZfs = enabledByDefault "ZFS in the initrd and periodic trim and scrubbing";
       autoHostId = enabledByDefault "automatic host ID generation from the hostname";
     };
+
+    # Write /etc/specialisation in every specialisation so `nh os switch`
+    # stays in the active specialisation instead of falling back to base.
+    specialisation = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule (
+          { name, ... }:
+          {
+            configuration.environment.etc."specialisation".text = lib.mkDefault name;
+          }
+        )
+      );
+    };
   };
 
   config = ({
