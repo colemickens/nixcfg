@@ -151,5 +151,7 @@ in
       ./patches/vm-qemu-window-shape.patch
       # Gestures on the Mac's trackpad, with -device virtio-touchpad-pci.
       ./patches/vm-qemu-touchpad.patch
+      # Sound stopping for good after a stream is restarted at a bad moment.
+      ./patches/vm-qemu-virtio-snd-release.patch
     ];
   })

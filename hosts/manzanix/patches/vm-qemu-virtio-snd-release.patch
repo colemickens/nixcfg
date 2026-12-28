@@ -1,0 +1,38 @@
+virtio-snd: fetch pending I/O messages before releasing a stream
+
+The guest sends audio data and control requests on separate queues, whose
+notifications may be handled in any order. If RELEASE is handled first, data
+sent before it is queued only after the flush and never completed. Linux then
+logs "failed to flush I/O queue" and refuses to restart the stream.
+
+--- a/hw/audio/virtio-snd.c
++++ b/hw/audio/virtio-snd.c
+@@ -36,6 +36,8 @@
+ static void virtio_snd_pcm_flush(VirtIOSoundPCMStream *stream);
+ static void virtio_snd_pcm_in_cb(void *data, int available);
+ static void virtio_snd_unrealize(DeviceState *dev);
++static void virtio_snd_handle_tx_xfer(VirtIODevice *vdev, VirtQueue *vq);
++static void virtio_snd_handle_rx_xfer(VirtIODevice *vdev, VirtQueue *vq);
+ 
+ static uint32_t supported_formats = BIT(VIRTIO_SND_PCM_FMT_S8)
+                                   | BIT(VIRTIO_SND_PCM_FMT_U8)
+@@ -639,6 +641,19 @@
+         return;
+     }
+ 
++    /*
++     * I/O messages have their own queues, whose notifications may be handled
++     * after this request's even if they were sent first. Fetch what is there
++     * now: messages that turn up after the flush would never be completed.
++     */
++    if (stream->info.direction == VIRTIO_SND_D_OUTPUT) {
++        virtio_snd_handle_tx_xfer(VIRTIO_DEVICE(s),
++                                  s->queues[VIRTIO_SND_VQ_TX]);
++    } else {
++        virtio_snd_handle_rx_xfer(VIRTIO_DEVICE(s),
++                                  s->queues[VIRTIO_SND_VQ_RX]);
++    }
++
+     if (virtio_snd_pcm_get_io_msgs_count(stream)) {
+         /*
+          * virtio-v1.2-csd01, 5.14.6.6.5.1,
