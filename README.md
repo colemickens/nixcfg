@@ -83,6 +83,12 @@ With `zink` you can resize the window to any shape, and niri changes its
 resolution to match about a second later. That needs its output on
 `mode auto`, the default; a fixed `mode` is scaled to fit instead.
 
+Trackpad gestures also work in the VM with `zink`. macOS uses swipes of three or
+more fingers itself, so allow your terminal to control the whole Mac in System
+Settings > Privacy & Security > System & App Protection Override. In Rex, that
+is its `Rex Server.app`. While the pointer is in the VM's window, only the VM
+then gets them. Ctrl-Option-G gives them back to macOS.
+
 `--help` explains the rest. The script only works on this Mac: it looks for the
 partitions by UUID.
 

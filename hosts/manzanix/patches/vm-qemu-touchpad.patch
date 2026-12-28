@@ -1,0 +1,662 @@
+Forward the gestures of the Mac's trackpad to the guest. ui/cocoa.m turned a
+two-finger scroll into clicks of a mouse wheel, and dropped everything else.
+
+- virtio-touchpad-pci: a multi-touch touchpad for the guest, next to the
+  existing virtio-multitouch-pci, which is a touchscreen. It has no buttons.
+- ui/cocoa.m: if the guest has that device, send it the raw touches while two
+  or more fingers move. The guest recognizes scrolls, pinches and swipes itself.
+  The pointer and clicks still go to the mouse or tablet, so the pointer keeps
+  moving in and out of the window freely.
+- While the mouse is grabbed, macOS doesn't get swipes of three or more fingers.
+  That needs System & App Protection Override (Accessibility before macOS 27);
+  without it, both systems see them.
+
+diff --git a/hw/input/virtio-input-hid.c b/hw/input/virtio-input-hid.c
+index 1019d6b..2024762 100644
+--- a/hw/input/virtio-input-hid.c
++++ b/hw/input/virtio-input-hid.c
+@@ -22,6 +22,7 @@
+ #define VIRTIO_ID_NAME_MOUSE        "QEMU Virtio Mouse"
+ #define VIRTIO_ID_NAME_TABLET       "QEMU Virtio Tablet"
+ #define VIRTIO_ID_NAME_MULTITOUCH   "QEMU Virtio MultiTouch"
++#define VIRTIO_ID_NAME_TOUCHPAD     "QEMU Virtio Touchpad"
+ 
+ /* ----------------------------------------------------------------- */
+ 
+@@ -531,6 +532,171 @@ static const TypeInfo virtio_multitouch_info = {
+ 
+ /* ----------------------------------------------------------------- */
+ 
++/*
++ * A touchpad for the gestures of a UI that has the raw touches of one. It takes
++ * no buttons, so the UI's pointer and clicks still go to the mouse or tablet.
++ */
++
++static const unsigned short touchpad_tools[] = {
++    BTN_TOOL_FINGER,
++    BTN_TOOL_DOUBLETAP,
++    BTN_TOOL_TRIPLETAP,
++    BTN_TOOL_QUADTAP,
++    BTN_TOOL_QUINTTAP,
++};
++
++static void virtio_touchpad_send_key(VirtIOInput *vinput, uint16_t code,
++                                     bool down)
++{
++    virtio_input_event event = {
++        .type  = cpu_to_le16(EV_KEY),
++        .code  = cpu_to_le16(code),
++        .value = cpu_to_le32(down ? 1 : 0),
++    };
++
++    virtio_input_send(vinput, &event);
++}
++
++static void virtio_touchpad_handle_event(DeviceState *dev, QemuConsole *src,
++                                         QemuInputEvent *evt)
++{
++    VirtIOInputHID *vhid = VIRTIO_INPUT_HID(dev);
++
++    if (evt->mtt.type == INPUT_MULTI_TOUCH_TYPE_BEGIN) {
++        vhid->touches |= 1u << evt->mtt.slot;
++    } else if (evt->mtt.type == INPUT_MULTI_TOUCH_TYPE_END ||
++               evt->mtt.type == INPUT_MULTI_TOUCH_TYPE_CANCEL) {
++        vhid->touches &= ~(1u << evt->mtt.slot);
++    }
++
++    virtio_input_handle_event(dev, src, evt);
++}
++
++static void virtio_touchpad_handle_sync(DeviceState *dev)
++{
++    VirtIOInputHID *vhid = VIRTIO_INPUT_HID(dev);
++    VirtIOInput *vinput = VIRTIO_INPUT(dev);
++    int fingers = MIN(ctpop32(vhid->touches), ARRAY_SIZE(touchpad_tools));
++
++    if (fingers != vhid->fingers) {
++        if (vhid->fingers) {
++            virtio_touchpad_send_key(vinput, touchpad_tools[vhid->fingers - 1],
++                                     false);
++        }
++        if (fingers) {
++            virtio_touchpad_send_key(vinput, touchpad_tools[fingers - 1], true);
++        }
++        if (!fingers != !vhid->fingers) {
++            virtio_touchpad_send_key(vinput, BTN_TOUCH, fingers);
++        }
++        vhid->fingers = fingers;
++    }
++
++    virtio_input_handle_sync(dev);
++}
++
++static const QemuInputHandler virtio_touchpad_handler = {
++    .name     = VIRTIO_ID_NAME_TOUCHPAD,
++    .mask     = INPUT_EVENT_MASK_MTT,
++    .touchpad = true,
++    .event    = virtio_touchpad_handle_event,
++    .sync     = virtio_touchpad_handle_sync,
++};
++
++#define TOUCHPAD_AXIS(axis, resolution)                     \
++    {                                                       \
++        .select    = VIRTIO_INPUT_CFG_ABS_INFO,             \
++        .subsel    = axis,                                  \
++        .size      = sizeof(virtio_input_absinfo),          \
++        .u.abs.min = const_le32(INPUT_EVENT_ABS_MIN),       \
++        .u.abs.max = const_le32(INPUT_EVENT_ABS_MAX),       \
++        .u.abs.res = const_le32(resolution),                \
++    }
++
++static struct virtio_input_config virtio_touchpad_config[] = {
++    {
++        .select    = VIRTIO_INPUT_CFG_ID_NAME,
++        .size      = sizeof(VIRTIO_ID_NAME_TOUCHPAD),
++        .u.string  = VIRTIO_ID_NAME_TOUCHPAD,
++    },{
++        .select    = VIRTIO_INPUT_CFG_ID_DEVIDS,
++        .size      = sizeof(struct virtio_input_devids),
++        .u.ids     = {
++            .bustype = const_le16(BUS_VIRTUAL),
++            .vendor  = const_le16(0x0627), /* same we use for usb hid devices */
++            .product = const_le16(0x0004),
++            .version = const_le16(0x0001),
++        },
++    },{
++        .select    = VIRTIO_INPUT_CFG_ABS_INFO,
++        .subsel    = ABS_MT_SLOT,
++        .size      = sizeof(virtio_input_absinfo),
++        .u.abs.min = const_le32(INPUT_EVENT_SLOTS_MIN),
++        .u.abs.max = const_le32(INPUT_EVENT_SLOTS_MAX - 1),
++    },{
++        .select    = VIRTIO_INPUT_CFG_ABS_INFO,
++        .subsel    = ABS_MT_TRACKING_ID,
++        .size      = sizeof(virtio_input_absinfo),
++        .u.abs.min = const_le32(0),
++        .u.abs.max = const_le32(0xffff),
++    },
++    {
++        .select    = VIRTIO_INPUT_CFG_PROP_BITS,
++        .size      = 1,
++        .u.bitmap  = {
++            1 << INPUT_PROP_POINTER,
++        },
++    },{
++        .select    = VIRTIO_INPUT_CFG_EV_BITS,
++        .subsel    = EV_ABS,
++        .size      = 8,
++        .u.bitmap  = {
++            [ABS_X / 8]              = (1 << ABS_X) | (1 << ABS_Y),
++            [ABS_MT_SLOT / 8]        = 1 << (ABS_MT_SLOT % 8),
++            [ABS_MT_POSITION_X / 8]  = (1 << (ABS_MT_POSITION_X % 8)) |
++                                       (1 << (ABS_MT_POSITION_Y % 8)),
++            [ABS_MT_TRACKING_ID / 8] = 1 << (ABS_MT_TRACKING_ID % 8),
++        },
++    },
++    /* The guest only looks for ABS_X and ABS_Y, to tell what device this is */
++    TOUCHPAD_AXIS(ABS_X, INPUT_TOUCHPAD_RES_X),
++    TOUCHPAD_AXIS(ABS_Y, INPUT_TOUCHPAD_RES_Y),
++    TOUCHPAD_AXIS(ABS_MT_POSITION_X, INPUT_TOUCHPAD_RES_X),
++    TOUCHPAD_AXIS(ABS_MT_POSITION_Y, INPUT_TOUCHPAD_RES_Y),
++    { /* end of list */ },
++};
++
++static void virtio_touchpad_init(Object *obj)
++{
++    VirtIOInputHID *vhid = VIRTIO_INPUT_HID(obj);
++    VirtIOInput *vinput = VIRTIO_INPUT(obj);
++    /* Guests expect a touchpad to have buttons; these are never pressed */
++    static const unsigned short keys[] = {
++        BTN_LEFT,
++        BTN_RIGHT,
++        BTN_TOUCH,
++        BTN_TOOL_FINGER,
++        BTN_TOOL_DOUBLETAP,
++        BTN_TOOL_TRIPLETAP,
++        BTN_TOOL_QUADTAP,
++        BTN_TOOL_QUINTTAP,
++    };
++
++    vhid->handler = &virtio_touchpad_handler;
++    virtio_input_init_config(vinput, virtio_touchpad_config);
++    virtio_input_extend_config(vinput, keys, ARRAY_SIZE(keys),
++                               VIRTIO_INPUT_CFG_EV_BITS, EV_KEY);
++}
++
++static const TypeInfo virtio_touchpad_info = {
++    .name          = TYPE_VIRTIO_TOUCHPAD,
++    .parent        = TYPE_VIRTIO_INPUT_HID,
++    .instance_size = sizeof(VirtIOInputHID),
++    .instance_init = virtio_touchpad_init,
++};
++
++/* ----------------------------------------------------------------- */
++
+ static void virtio_register_types(void)
+ {
+     type_register_static(&virtio_input_hid_info);
+@@ -538,6 +704,7 @@ static void virtio_register_types(void)
+     type_register_static(&virtio_mouse_info);
+     type_register_static(&virtio_tablet_info);
+     type_register_static(&virtio_multitouch_info);
++    type_register_static(&virtio_touchpad_info);
+ }
+ 
+ type_init(virtio_register_types)
+diff --git a/hw/virtio/virtio-input-pci.c b/hw/virtio/virtio-input-pci.c
+index cd35608..f3bd41c 100644
+--- a/hw/virtio/virtio-input-pci.c
++++ b/hw/virtio/virtio-input-pci.c
+@@ -30,6 +30,7 @@ struct VirtIOInputPCI {
+ #define TYPE_VIRTIO_MOUSE_PCI      "virtio-mouse-pci"
+ #define TYPE_VIRTIO_TABLET_PCI     "virtio-tablet-pci"
+ #define TYPE_VIRTIO_MULTITOUCH_PCI "virtio-multitouch-pci"
++#define TYPE_VIRTIO_TOUCHPAD_PCI  "virtio-touchpad-pci"
+ OBJECT_DECLARE_SIMPLE_TYPE(VirtIOInputHIDPCI, VIRTIO_INPUT_HID_PCI)
+ 
+ struct VirtIOInputHIDPCI {
+@@ -111,6 +112,14 @@ static void virtio_multitouch_initfn(Object *obj)
+                                 TYPE_VIRTIO_MULTITOUCH);
+ }
+ 
++static void virtio_touchpad_initfn(Object *obj)
++{
++    VirtIOInputHIDPCI *dev = VIRTIO_INPUT_HID_PCI(obj);
++
++    virtio_instance_init_common(obj, &dev->vdev, sizeof(dev->vdev),
++                                TYPE_VIRTIO_TOUCHPAD);
++}
++
+ static const TypeInfo virtio_input_pci_info = {
+     .name          = TYPE_VIRTIO_INPUT_PCI,
+     .parent        = TYPE_VIRTIO_PCI,
+@@ -156,6 +165,13 @@ static const VirtioPCIDeviceTypeInfo virtio_multitouch_pci_info = {
+     .instance_init = virtio_multitouch_initfn,
+ };
+ 
++static const VirtioPCIDeviceTypeInfo virtio_touchpad_pci_info = {
++    .generic_name  = TYPE_VIRTIO_TOUCHPAD_PCI,
++    .parent        = TYPE_VIRTIO_INPUT_HID_PCI,
++    .instance_size = sizeof(VirtIOInputHIDPCI),
++    .instance_init = virtio_touchpad_initfn,
++};
++
+ static void virtio_pci_input_register(void)
+ {
+     /* Base types: */
+@@ -167,6 +183,7 @@ static void virtio_pci_input_register(void)
+     virtio_pci_types_register(&virtio_mouse_pci_info);
+     virtio_pci_types_register(&virtio_tablet_pci_info);
+     virtio_pci_types_register(&virtio_multitouch_pci_info);
++    virtio_pci_types_register(&virtio_touchpad_pci_info);
+ }
+ 
+ type_init(virtio_pci_input_register)
+diff --git a/include/hw/virtio/virtio-input.h b/include/hw/virtio/virtio-input.h
+index 1e94f8a..67e1a50 100644
+--- a/include/hw/virtio/virtio-input.h
++++ b/include/hw/virtio/virtio-input.h
+@@ -31,6 +31,7 @@ OBJECT_DECLARE_TYPE(VirtIOInput, VirtIOInputClass,
+ #define TYPE_VIRTIO_MOUSE      "virtio-mouse-device"
+ #define TYPE_VIRTIO_TABLET     "virtio-tablet-device"
+ #define TYPE_VIRTIO_MULTITOUCH "virtio-multitouch-device"
++#define TYPE_VIRTIO_TOUCHPAD   "virtio-touchpad-device"
+ 
+ OBJECT_DECLARE_SIMPLE_TYPE(VirtIOInputHID, VIRTIO_INPUT_HID)
+ #define VIRTIO_INPUT_HID_GET_PARENT_CLASS(obj) \
+@@ -89,6 +90,8 @@ struct VirtIOInputHID {
+     const QemuInputHandler            *handler;
+     QemuInputHandlerState             *hs;
+     int                               ledstate;
++    uint32_t                          touches; /* touchpad: slots in use */
++    int                               fingers; /* touchpad: last reported */
+ };
+ 
+ struct VirtIOInputHost {
+diff --git a/include/ui/input.h b/include/ui/input.h
+index a1560ca..4fc8ca5 100644
+--- a/include/ui/input.h
++++ b/include/ui/input.h
+@@ -41,6 +41,7 @@ typedef void (*QemuInputHandlerSync)(DeviceState *dev);
+ struct QemuInputHandler {
+     const char             *name;
+     uint32_t               mask;
++    bool                   touchpad;
+     QemuInputHandlerEvent  event;
+     QemuInputHandlerSync   sync;
+ };
+@@ -86,6 +87,15 @@ void qemu_input_queue_mtt_abs(QemuConsole *src, InputAxis axis, int value,
+                               int min_in, int max_in,
+                               int slot, int tracking_id);
+ 
++/*
++ * Whether multi-touch events go to a touchpad, not a touchscreen. A touchpad
++ * takes them in INPUT_EVENT_ABS_MIN to INPUT_EVENT_ABS_MAX, with these many
++ * units per millimeter, so it is about 164 x 109 mm.
++ */
++#define INPUT_TOUCHPAD_RES_X   200
++#define INPUT_TOUCHPAD_RES_Y   300
++bool qemu_input_has_touchpad(const QemuConsole *con);
++
+ /* Touch devices */
+ typedef struct touch_slot {
+     int x;
+diff --git a/ui/cocoa.m b/ui/cocoa.m
+index 0b75037..3066423 100644
+--- a/ui/cocoa.m
++++ b/ui/cocoa.m
+@@ -269,8 +269,25 @@ static void handleAnyDeviceErrors(Error * err)
+     QemuCocoaView
+  ------------------------------------------------------
+ */
++/*
++ * A finger on the trackpad, for a guest with a virtio-touchpad. Its index in
++ * the view's array is its slot in the guest. Positions are the guest's.
++ */
++typedef struct {
++    id identity; /* nil if the slot is free */
++    NSPoint start;
++    NSPoint now;
++    int trackingId;
++} QemuCocoaTouch;
++
+ @interface QemuCocoaView : NSView
+ {
++    QemuCocoaTouch touches[INPUT_EVENT_SLOTS_MAX];
++    int touchCount;
++    int lastTrackingId;
++    bool touchesSent;       /* the guest knows about the touches */
++    bool scrollFromTouches; /* the guest gets this scroll as touches */
++    CFMachPortRef swipesTap;
+     QEMUScreen screen;
+     /* The state surrounding mouse grabbing is potentially confusing.
+      * isAbsoluteEnabled tracks qemu_input_is_absolute() [ie "is the emulated
+@@ -296,6 +313,8 @@ @interface QemuCocoaView : NSView
+ }
+ - (void) grabMouse;
+ - (void) ungrabMouse;
++- (void) forwardTouches;
++- (void) enableSwipesTap;
+ - (void) setFullGrab:(id)sender;
+ - (void) handleMonitorInput:(NSEvent *)event;
+ - (bool) handleEvent:(NSEvent *)event;
+@@ -312,6 +331,23 @@ - (void) hideMetalLayer;
+ 
+ QemuCocoaView *cocoaView;
+ 
++/* The private type of the swipes and pinches that macOS itself acts on */
++#define COCOA_EVENT_DOCK_CONTROL 30
++
++static CGEventRef handleSwipesTapEvent(CGEventTapProxy proxy, CGEventType type,
++                                       CGEventRef cgEvent, void *userInfo)
++{
++    QemuCocoaView *view = userInfo;
++
++    if (type == kCGEventTapDisabledByTimeout ||
++        type == kCGEventTapDisabledByUserInput) {
++        [view enableSwipesTap];
++        return cgEvent;
++    }
++
++    return [view isMouseGrabbed] ? NULL : cgEvent;
++}
++
+ static CGEventRef handleTapEvent(CGEventTapProxy proxy, CGEventType type, CGEventRef cgEvent, void *userInfo)
+ {
+     QemuCocoaView *view = userInfo;
+@@ -829,6 +865,238 @@ - (void) setFullGrab:(id)sender
+     CFRelease(tapEventsSrc);
+ }
+ 
++/*
++ * Send the trackpad's touches to the guest's touchpad.
++ *
++ * Only gestures of two or more fingers go there. The pointer and the clicks
++ * still come from macOS, through the guest's mouse or tablet.
++ */
++- (void) forwardTouches
++{
++    [self setAllowedTouchTypes:NSTouchTypeMaskIndirect];
++
++    /*
++     * macOS would also act on swipes of three or more fingers, for example to
++     * show Mission Control. Keep them from it while the mouse is grabbed.
++     */
++    swipesTap = CGEventTapCreate(kCGHIDEventTap, kCGHeadInsertEventTap,
++                                 kCGEventTapOptionDefault,
++                                 CGEventMaskBit(COCOA_EVENT_DOCK_CONTROL),
++                                 handleSwipesTapEvent, self);
++    if (!swipesTap) {
++        warn_report("Could not create event tap, macOS will also act on "
++                    "swipes of three or more fingers. Allow the app that "
++                    "started QEMU in System Settings > Privacy & Security > "
++                    "System & App Protection Override.");
++        return;
++    }
++
++    CFRunLoopSourceRef source =
++        CFMachPortCreateRunLoopSource(kCFAllocatorDefault, swipesTap, 0);
++    CFRunLoopAddSource(CFRunLoopGetMain(), source, kCFRunLoopCommonModes);
++    CFRelease(source);
++}
++
++- (void) enableSwipesTap
++{
++    CGEventTapEnable(swipesTap, true);
++}
++
++- (void) sendTouch:(int)slot type:(InputMultiTouchType)type at:(NSPoint)position
++{
++    int trackingId = touches[slot].trackingId;
++
++    if (type == INPUT_MULTI_TOUCH_TYPE_END) {
++        qemu_input_queue_mtt(dcl.con, type, slot, -1);
++        return;
++    }
++
++    qemu_input_queue_mtt(dcl.con, type, slot, trackingId);
++    qemu_input_queue_mtt_abs(dcl.con, INPUT_AXIS_X, position.x,
++                             INPUT_EVENT_ABS_MIN, INPUT_EVENT_ABS_MAX,
++                             slot, trackingId);
++    qemu_input_queue_mtt_abs(dcl.con, INPUT_AXIS_Y, position.y,
++                             INPUT_EVENT_ABS_MIN, INPUT_EVENT_ABS_MAX,
++                             slot, trackingId);
++}
++
++/* Lift all fingers in the guest. They may still be on the trackpad. */
++- (void) endTouches
++{
++    if (!touchesSent) {
++        return;
++    }
++
++    with_bql(^{
++        for (int i = 0; i < INPUT_EVENT_SLOTS_MAX; i++) {
++            if (touches[i].identity) {
++                [self sendTouch:i type:INPUT_MULTI_TOUCH_TYPE_END at:NSZeroPoint];
++            }
++        }
++        qemu_input_event_sync();
++    });
++    touchesSent = false;
++    [self restartTouches];
++}
++
++/* The next gesture starts here. */
++- (void) restartTouches
++{
++    for (int i = 0; i < INPUT_EVENT_SLOTS_MAX; i++) {
++        touches[i].start = touches[i].now;
++        touches[i].trackingId = lastTrackingId = (lastTrackingId + 1) & 0xffff;
++    }
++}
++
++- (void) updateTouches:(NSSet<NSTouch *> *)current
++{
++    bool added[INPUT_EVENT_SLOTS_MAX] = {};
++    bool anyAdded = false;
++    bool moved = false;
++    bool *addedp = added;
++
++    /* Fingers that were lifted */
++    for (int i = 0; i < INPUT_EVENT_SLOTS_MAX; i++) {
++        bool found = false;
++
++        if (!touches[i].identity) {
++            continue;
++        }
++        for (NSTouch *touch in current) {
++            found |= [touch.identity isEqual:touches[i].identity];
++        }
++        if (found) {
++            continue;
++        }
++        if (touchesSent) {
++            with_bql(^{
++                [self sendTouch:i type:INPUT_MULTI_TOUCH_TYPE_END at:NSZeroPoint];
++            });
++        }
++        [touches[i].identity release];
++        touches[i].identity = nil;
++        touchCount--;
++    }
++
++    /* Fingers that are down */
++    for (NSTouch *touch in current) {
++        /*
++         * Center the trackpad on the guest's touchpad, which is larger. That
++         * keeps it out of the edges, where the guest would ignore what may be
++         * a palm. macOS has already done that.
++         */
++        CGFloat x = (touch.normalizedPosition.x - 0.5) * touch.deviceSize.width;
++        CGFloat y = (0.5 - touch.normalizedPosition.y) * touch.deviceSize.height;
++        CGFloat mm = 25.4 / 72;
++        CGFloat middle = (INPUT_EVENT_ABS_MAX + 1) / 2;
++        NSPoint now = NSMakePoint(
++            MIN(MAX(middle + x * mm * INPUT_TOUCHPAD_RES_X, INPUT_EVENT_ABS_MIN),
++                INPUT_EVENT_ABS_MAX),
++            MIN(MAX(middle + y * mm * INPUT_TOUCHPAD_RES_Y, INPUT_EVENT_ABS_MIN),
++                INPUT_EVENT_ABS_MAX));
++        int slot = -1;
++
++        for (int i = 0; i < INPUT_EVENT_SLOTS_MAX; i++) {
++            if (touches[i].identity &&
++                [touch.identity isEqual:touches[i].identity]) {
++                slot = i;
++                break;
++            }
++            if (!touches[i].identity && slot < 0) {
++                slot = i;
++            }
++        }
++        if (slot < 0) {
++            continue;
++        }
++        if (!touches[slot].identity) {
++            touches[slot].identity = [(id)touch.identity copy];
++            touches[slot].start = now;
++            touches[slot].trackingId = lastTrackingId =
++                (lastTrackingId + 1) & 0xffff;
++            touchCount++;
++            added[slot] = true;
++            anyAdded = true;
++        }
++        touches[slot].now = now;
++
++        moved |= hypot((now.x - touches[slot].start.x) / INPUT_TOUCHPAD_RES_X,
++                       (now.y - touches[slot].start.y) / INPUT_TOUCHPAD_RES_Y)
++                 > 1.5;
++    }
++
++    if (touchesSent) {
++        /* With one finger left, macOS moves the pointer again */
++        if (touchCount < 2 || [NSEvent pressedMouseButtons]) {
++            [self endTouches];
++            return;
++        }
++        with_bql(^{
++            for (int i = 0; i < INPUT_EVENT_SLOTS_MAX; i++) {
++                if (touches[i].identity) {
++                    [self sendTouch:i
++                               type:addedp[i] ? INPUT_MULTI_TOUCH_TYPE_BEGIN
++                                              : INPUT_MULTI_TOUCH_TYPE_UPDATE
++                                 at:touches[i].now];
++                }
++            }
++            qemu_input_event_sync();
++        });
++        return;
++    }
++
++    if (anyAdded) {
++        [self restartTouches];
++        return;
++    }
++
++    /*
++     * Wait for the fingers to move farther than a tap may. macOS already turns
++     * taps and clicks into mouse buttons, so the guest must not see a tap too.
++     */
++    if (touchCount < 2 || !moved || [NSEvent pressedMouseButtons]) {
++        return;
++    }
++    touchesSent = true;
++    scrollFromTouches = true;
++    with_bql(^{
++        for (int i = 0; i < INPUT_EVENT_SLOTS_MAX; i++) {
++            if (touches[i].identity) {
++                [self sendTouch:i type:INPUT_MULTI_TOUCH_TYPE_BEGIN
++                             at:touches[i].start];
++            }
++        }
++        qemu_input_event_sync();
++        for (int i = 0; i < INPUT_EVENT_SLOTS_MAX; i++) {
++            if (touches[i].identity) {
++                [self sendTouch:i type:INPUT_MULTI_TOUCH_TYPE_UPDATE
++                             at:touches[i].now];
++            }
++        }
++        qemu_input_event_sync();
++    });
++}
++
++- (void) touchesBeganWithEvent:(NSEvent *)event
++{
++    [self updateTouches:[event touchesMatchingPhase:NSTouchPhaseTouching inView:self]];
++}
++
++- (void) touchesMovedWithEvent:(NSEvent *)event
++{
++    [self updateTouches:[event touchesMatchingPhase:NSTouchPhaseTouching inView:self]];
++}
++
++- (void) touchesEndedWithEvent:(NSEvent *)event
++{
++    [self updateTouches:[event touchesMatchingPhase:NSTouchPhaseTouching inView:self]];
++}
++
++- (void) touchesCancelledWithEvent:(NSEvent *)event
++{
++    [self updateTouches:[NSSet set]];
++}
++
+ - (void) toggleKey: (unsigned int)keycode {
+     qkbd_state_key_event(kbd, keycode, !qkbd_state_key_get(kbd, keycode));
+ }
+@@ -1110,6 +1378,19 @@ - (bool) handleEventLocked:(NSEvent *)event
+              * This is in-line with standard Mac OS X UI behaviour.
+              */
+ 
++            /*
++             * The guest's touchpad gets the fingers instead, if this is a
++             * trackpad, and the guest decides itself how a scroll fades out.
++             */
++            if ([event phase] & (NSEventPhaseMayBegin | NSEventPhaseBegan)) {
++                scrollFromTouches = touchCount >= 2;
++            }
++            if (scrollFromTouches &&
++                ([event phase] != NSEventPhaseNone ||
++                 [event momentumPhase] != NSEventPhaseNone)) {
++                return true;
++            }
++
+             /* Determine if this is a scroll up or scroll down event */
+             if ([event deltaY] != 0) {
+                 button = ([event deltaY] > 0) ?
+@@ -1270,6 +1551,7 @@ - (void) ungrabMouse
+     CGAssociateMouseAndMouseCursorPosition(TRUE);
+     isMouseGrabbed = FALSE;
+     [self raiseAllButtons];
++    [self endTouches];
+ }
+ 
+ - (void) notifyMouseModeChange {
+@@ -2763,6 +3045,9 @@ static void cocoa_display_init(DisplayState *ds, DisplayOptions *opts)
+     qemu_add_mouse_mode_change_notifier(&mouse_mode_change_notifier);
+     [cocoaView notifyMouseModeChange];
+     [cocoaView updateUIInfo];
++    if (qemu_input_has_touchpad(dcl.con)) {
++        [cocoaView forwardTouches];
++    }
+ 
+     qemu_event_init(&cbevent, false);
+     cbowner = [[QemuCocoaPasteboardTypeOwner alloc] init];
+diff --git a/ui/input.c b/ui/input.c
+index b82622c..92b87a9 100644
+--- a/ui/input.c
++++ b/ui/input.c
+@@ -135,6 +135,14 @@ qemu_input_find_handler(uint32_t mask, const QemuConsole *con)
+     return NULL;
+ }
+ 
++bool qemu_input_has_touchpad(const QemuConsole *con)
++{
++    QemuInputHandlerState *s = qemu_input_find_handler(INPUT_EVENT_MASK_MTT,
++                                                       con);
++
++    return s && s->handler->touchpad;
++}
++
+ void qemu_input_handler_set_leds_mask(QemuInputHandlerState *s, uint32_t leds_mask)
+ {
+     assert(s->handler->mask & INPUT_EVENT_MASK_KEY);

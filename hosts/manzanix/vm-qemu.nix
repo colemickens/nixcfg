@@ -147,5 +147,7 @@ in
       ./patches/vm-qemu-metal-scanout.patch
       # Resizing the window to any shape, which the guest then follows.
       ./patches/vm-qemu-window-shape.patch
+      # Gestures on the Mac's trackpad, with -device virtio-touchpad-pci.
+      ./patches/vm-qemu-touchpad.patch
     ];
   })

@@ -48,6 +48,10 @@
 #               Vulkan) on top. QEMU is built from vm-qemu.nix, KosmicKrisp from
 #               vm-mesa-host.nix. GRUB boots the "vm" specialisation by default,
 #               which works only in this mode.
+#               The trackpad's gestures go to the guest too. For swipes of three
+#               or more fingers, the terminal must be allowed to control the whole
+#               Mac in System Settings > Privacy & Security > System & App
+#               Protection Override, or macOS also acts on them.
 #   software    virtio-gpu without acceleration: the guest draws everything on
 #               the CPU. Uses nixpkgs' plain QEMU. For getting at the install
 #               when zink does not work.
@@ -265,6 +269,9 @@ elif [[ $graphics == zink ]]; then
   # zoom-to-fit makes the window resizable; the guest follows its size, unless
   # its compositor has a fixed mode set.
   display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es,zoom-to-fit=on)
+  # The guest gets gestures from the Mac's trackpad as raw touches. The pointer
+  # and clicks still come from usb-tablet below.
+  display+=(-device virtio-touchpad-pci)
 else
   display=(-device virtio-gpu-pci -display cocoa)
 fi
