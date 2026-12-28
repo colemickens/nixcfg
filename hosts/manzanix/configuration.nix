@@ -46,6 +46,8 @@
     boot.loader.grub.timeoutStyle = "menu";
     boot.loader.grub.timeout = 5;
 
+    environment.variables.NH_OS_FLAKE = "/home/cole/code/nixcfg";
+
     aurora.desktop = "minimal";
     # Aurora keeps sshd from starting at boot even when it is enabled, see
     # AGENTS-TODO.md.

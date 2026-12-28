@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, ... }:
 
 {
   imports = [
@@ -14,5 +14,7 @@
     ../mixins/cargo.nix
   ];
 
-  config = { };
+  config = {
+    environment.variables.NH_OS_FLAKE = lib.mkDefault "github:colemickens/nixcfg";
+  };
 }

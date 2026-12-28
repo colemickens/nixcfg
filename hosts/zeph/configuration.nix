@@ -81,6 +81,8 @@ in
 
     hardware.cpu.amd.ryzen-smu.enable = true;
 
+    environment.variables.NH_OS_FLAKE = "/home/cole/code/nixcfg";
+
     environment.systemPackages = with pkgs; [
       ryzenadj
       qemu
