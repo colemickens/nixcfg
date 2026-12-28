@@ -92,6 +92,9 @@ then gets them. Ctrl-Option-G gives them back to macOS.
 `zink` also shares the clipboard both ways, for text only. The VM gets anything
 you copy on the Mac right away, passwords included.
 
+Sound works with `zink` too, on the Mac's default output. The VM has no
+microphone.
+
 `--help` explains the rest. The script only works on this Mac: it looks for the
 partitions by UUID.
 

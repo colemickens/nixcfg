@@ -123,6 +123,8 @@ in
   hostCpuTargets = [ "aarch64-softmmu" ];
   openGLSupport = true;
   virglSupport = true;
+  # For -audiodev sdl. The window is still QEMU's own Cocoa one.
+  sdlSupport = true;
   rutabagaSupport = false;
   enableDocs = false;
   libgbm = null;

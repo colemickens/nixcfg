@@ -54,6 +54,7 @@
 #               Protection Override, or macOS also acts on them.
 #               Copied text is shared both ways. The guest gets what is copied on
 #               the Mac at once, not only when it is pasted there.
+#               Sound plays on the Mac's default output. There is no microphone.
 #   software    virtio-gpu without acceleration: the guest draws everything on
 #               the CPU. Uses nixpkgs' plain QEMU. For getting at the install
 #               when zink does not work.
@@ -280,6 +281,10 @@ elif [[ $graphics == zink ]]; then
     -chardev qemu-vdagent,id=vdagent,name=vdagent,clipboard=on
     -device virtserialport,chardev=vdagent,name=com.redhat.spice.0
   )
+  # Sound, output only. Not coreaudio: it sets the output device's own format,
+  # which can put Bluetooth headsets into call mode, and it plays at the wrong
+  # speed if the device doesn't take that format.
+  display+=(-audiodev sdl,id=audio -device virtio-sound-pci,audiodev=audio,streams=1)
 else
   display=(-device virtio-gpu-pci -display cocoa)
 fi
