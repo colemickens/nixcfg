@@ -47,6 +47,9 @@
     boot.loader.grub.timeout = 5;
 
     aurora.desktop = "minimal";
+    # Aurora keeps sshd from starting at boot even when it is enabled, see
+    # AGENTS-TODO.md.
+    aurora.openssh.startAtBoot = true;
     system.stateVersion = "26.05";
     aurora.imageLayout = lib.mkForce {
       rootUUID = "3e38403c-c023-5cd8-ad8a-2b5201ea9a1e";

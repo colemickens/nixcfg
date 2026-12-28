@@ -78,6 +78,22 @@ the same commit that resolves it.
   cached COSMIC packages (built with unpatched libinput).
 - **How to undo**: uncomment the line in both files and delete this item.
 
+## Remove the sshd override from nixos-aurora
+
+- **Added**: 2026-12-27
+- **Where**: `aurora.openssh.startAtBoot` in `hosts/manzanix/configuration.nix`.
+- **Why**: `modules/aurora.nix` in `colemickens/nixos-aurora` forces `sshd` and
+  `sshd-keygen` not to start at boot, even on a host that sets
+  `services.openssh.enable = true`, as `mixins/sshd.nix` does. In Cole's words:
+  "fuck that shit".
+- **Undo when** nixos-aurora no longer does that. Remove it there: the
+  `wantedBy = lib.mkForce [ ]` lines for both services, the `startAtBoot` option,
+  and the firewall service, docs and checks that go with them. Aurora's images
+  still need SSH off by default, so stop them enabling it instead.
+- **How to undo**: update `aurora` in `flake.lock`, remove the `startAtBoot`
+  line, check that `systemd.services.sshd.wantedBy` for manzanix still has
+  `multi-user.target`, and delete this item.
+
 ## Re-enable the `iosevka-comfy` fonts
 
 - **Added**: 2026-12-27
