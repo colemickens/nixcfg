@@ -80,6 +80,13 @@
 
     environment.variables.NH_OS_FLAKE = "/home/cole/code/nixcfg";
 
+    # For checking and benchmarking graphics, natively and in macos-run-as-vm.sh.
+    environment.systemPackages = with pkgs; [
+      glmark2
+      mesa-demos # eglinfo
+      vulkan-tools # vulkaninfo, vkcube
+    ];
+
     aurora.desktop = "minimal";
     # Aurora keeps sshd from starting at boot even when it is enabled, see
     # AGENTS-TODO.md.
