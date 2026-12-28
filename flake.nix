@@ -18,7 +18,9 @@
     nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
-    nh.url = "github:nix-community/nh";
+    # pinned to PR #924 so `nh os switch`/`boot` in a specialisation doesn't
+    # overwrite GRUB's default entry with the specialisation, see AGENTS-TODO.md
+    nh.url = "github:nix-community/nh/pull/924/head";
 
     # mitos (fork of helix)
     # pinned: the next rev does not compile, see AGENTS-TODO.md

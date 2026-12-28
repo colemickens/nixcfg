@@ -4,6 +4,21 @@ Reminders for coding agents working in this repo. Check whether an item can be
 resolved when you touch related code or update `flake.lock`. Delete the item in
 the same commit that resolves it.
 
+## Unpin `nh`
+
+- **Added**: 2026-12-28
+- **Where**: `nh.url` in `flake.nix`, pointed to
+  `github:nix-community/nh/pull/924/head`.
+- **Why**: `nh os switch` and `nh os boot` called `switch-to-configuration boot`
+  on the active specialisation instead of the base system closure, which caused
+  `install-grub.pl` to write the specialisation (e.g. `vm` on `manzanix`) as
+  GRUB's default boot entry. Fixed by
+  https://github.com/nix-community/nh/pull/924.
+- **Undo when** https://github.com/nix-community/nh/pull/924 is merged into
+  `nix-community/nh`'s default branch.
+- **How to undo**: set `nh.url` back to `github:nix-community/nh`, remove the
+  comment above it, run `nix flake update nh`, and delete this item.
+
 ## Unpin `mitos`
 
 - **Added**: 2026-12-26
