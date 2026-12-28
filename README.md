@@ -79,6 +79,10 @@ copy of the ESP, so pass `--esp-rw` before running `nixos-rebuild switch` or
 - `software`: no acceleration, for when `zink` doesn't work
 - `ramfb`: a basic framebuffer, for generations without `virtio_gpu` in the initrd
 
+With `zink` you can resize the window to any shape, and niri changes its
+resolution to match about a second later. That needs its output on
+`mode auto`, the default; a fixed `mode` is scaled to fit instead.
+
 `--help` explains the rest. The script only works on this Mac: it looks for the
 partitions by UUID.
 

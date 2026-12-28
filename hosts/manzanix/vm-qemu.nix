@@ -145,5 +145,7 @@ in
       ./patches/vm-qemu-shm-scanout.patch
       # Drawing that memory with Metal instead of uploading it on the CPU.
       ./patches/vm-qemu-metal-scanout.patch
+      # Resizing the window to any shape, which the guest then follows.
+      ./patches/vm-qemu-window-shape.patch
     ];
   })

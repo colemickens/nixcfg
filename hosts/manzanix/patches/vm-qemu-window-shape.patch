@@ -1,0 +1,275 @@
+ui/cocoa: let the window take any shape when the guest follows it
+
+With zoom-to-fit on, the window can be resized, but only in the shape of the
+guest's current mode. A guest that is told the window's size (virtio-gpu) can
+switch to match any shape, so stop locking it for those. QEMU already tells
+the guest the new size a second after the last change.
+
+The window is then never resized to fit a new guest mode, or that would undo
+what the user just did. Until the guest has followed, or if it doesn't (GRUB, a
+fixed mode), its screen is scaled to fit, centered, with black bars. The
+OpenGL, Metal and 2D ways of drawing all do that, and the mouse and the cursor
+follow the picture.
+
+The 2D way also keeps the framebuffer alive until Core Animation has read it.
+It could already crash when the guest replaced it during a redraw, and this
+adds a redraw at that moment.
+
+Not upstream.
+
+diff --git a/ui/cocoa.m b/ui/cocoa.m
+index 018f1b1..0b75037 100644
+--- a/ui/cocoa.m
++++ b/ui/cocoa.m
+@@ -303,6 +303,7 @@ - (bool) handleEventLocked:(NSEvent *)event;
+ - (void) notifyMouseModeChange;
+ - (BOOL) isMouseGrabbed;
+ - (void) raiseAllKeys;
++- (NSRect) guestRect;
+ #ifdef USE_METAL
+ - (void) drawMetalTexture:(id<MTLTexture>)texture;
+ - (void) hideMetalLayer;
+@@ -324,6 +325,15 @@ static CGEventRef handleTapEvent(CGEventTapProxy proxy, CGEventType type, CGEven
+     return cgEvent;
+ }
+ 
++static void cocoa_release_image(void *info, const void *data, size_t size)
++{
++    /* pixman's reference count is not atomic */
++    dispatch_async(dispatch_get_main_queue(), ^{
++        BQL_LOCK_GUARD();
++        pixman_image_unref(info);
++    });
++}
++
+ @implementation QemuCocoaView
+ - (id)initWithFrame:(NSRect)frameRect
+ #ifdef CONFIG_OPENGL
+@@ -442,12 +452,13 @@ - (void)updateCursorLayout
+     [CATransaction setDisableActions:YES];
+ 
+     if (cursor) {
+-        CGFloat scale = [self bounds].size.width / screen.width;
++        NSRect guest = [self guestRect];
++        CGFloat scale = guest.size.width / screen.width;
+         CGPoint position;
+         CGRect bounds = CGRectZero;
+ 
+-        position.x = mouseX * scale;
+-        position.y = (screen.height - mouseY) * scale;
++        position.x = guest.origin.x + mouseX * scale;
++        position.y = guest.origin.y + (screen.height - mouseY) * scale;
+ 
+         bounds.size.width = cursor->width * scale;
+         bounds.size.height = cursor->height * scale;
+@@ -532,11 +543,15 @@ - (void) drawRect:(NSRect) rect
+     int bitsPerPixel = PIXMAN_FORMAT_BPP(surface_format(surface));
+     int stride = surface_stride(surface);
+ 
++    /*
++     * Core Animation may read the pixels after this returns, from another
++     * thread, when the guest has already replaced the surface.
++     */
+     CGDataProviderRef dataProviderRef = CGDataProviderCreateWithData(
+-        NULL,
++        pixman_image_ref(surface->image),
+         surface_data(surface),
+         stride * h,
+-        NULL
++        cocoa_release_image
+     );
+     CGImageRef imageRef = CGImageCreate(
+         w, //width
+@@ -560,13 +575,23 @@ - (void) drawRect:(NSRect) rect
+ 
+     [self getRectsBeingDrawn:&rectList count:&rectCount];
+     for (i = 0; i < rectCount; i++) {
+-        clipRect = rectList[i];
++        /* black bars around the guest's screen, see updateScale */
++        NSRect guest = NSMakeRect(0, 0, w, h);
++        NSRect dirty = NSIntersectionRect(NSIntegralRect(rectList[i]), guest);
++        if (!NSContainsRect(guest, rectList[i])) {
++            [[NSColor blackColor] setFill];
++            NSRectFill(rectList[i]);
++        }
++        if (NSIsEmptyRect(dirty)) {
++            continue;
++        }
++        clipRect = dirty;
+         clipRect.origin.y = (float)h - (clipRect.origin.y + clipRect.size.height);
+         clipImageRef = CGImageCreateWithImageInRect(
+                                                     imageRef,
+                                                     clipRect
+                                                     );
+-        CGContextDrawImage (viewContextRef, cgrect(rectList[i]), clipImageRef);
++        CGContextDrawImage (viewContextRef, cgrect(dirty), clipImageRef);
+         CGImageRelease (clipImageRef);
+     }
+     CGImageRelease (imageRef);
+@@ -610,6 +635,20 @@ - (NSSize)fixAspectRatio:(NSSize)max
+     return fixed;
+ }
+ 
++/*
++ * Where the guest's screen is in the view: as large as fits, and centered.
++ * The rest of the view is black. In the view's bounds coordinates.
++ */
++- (NSRect) guestRect
++{
++    NSRect bounds = [self bounds];
++    NSSize size = [self fixAspectRatio:bounds.size];
++
++    return NSMakeRect(NSMidX(bounds) - size.width / 2,
++                      NSMidY(bounds) - size.height / 2,
++                      size.width, size.height);
++}
++
+ - (NSSize) screenSafeAreaSize
+ {
+     NSSize size = [[[self window] screen] frame].size;
+@@ -621,7 +660,21 @@ - (NSSize) screenSafeAreaSize
+ 
+ - (void) resizeWindow
+ {
+-    [[self window] setContentAspectRatio:NSMakeSize(screen.width, screen.height)];
++    /*
++     * A guest that is told the window's size can change its resolution to
++     * match, so let the user choose any shape, and leave it alone when the
++     * guest has followed. Other guests' windows keep the guest's shape.
++     */
++    bool guestFollows = bool_with_bql(^{
++        return qemu_console_ui_info_supported(dcl.con);
++    });
++
++    if (guestFollows) {
++        /* this also removes the aspect ratio */
++        [[self window] setContentResizeIncrements:NSMakeSize(1, 1)];
++    } else {
++        [[self window] setContentAspectRatio:NSMakeSize(screen.width, screen.height)];
++    }
+ 
+     if (!([[self window] styleMask] & NSWindowStyleMaskResizable)) {
+         CGFloat width = screen.width / [[self window] backingScaleFactor];
+@@ -632,7 +685,7 @@ - (void) resizeWindow
+     } else if ([[self window] styleMask] & NSWindowStyleMaskFullScreen) {
+         [[self window] setContentSize:[self fixAspectRatio:[self screenSafeAreaSize]]];
+         [[self window] center];
+-    } else {
++    } else if (!guestFollows) {
+         [[self window] setContentSize:[self fixAspectRatio:[self frame].size]];
+     }
+ }
+@@ -642,9 +695,24 @@ - (void) updateScale
+     if (display_opengl) {
+         [[self layer] setContentsScale:[[self window] backingScaleFactor]];
+     } else {
+-        [self setBoundsSize:NSMakeSize(screen.width, screen.height)];
++        /* Put the guest's screen at (0, 0) in its own size, bars around it */
++        NSSize frame = [self frame].size;
++        CGFloat scale = screen.width / [self fixAspectRatio:frame].width;
++        NSSize bounds = NSMakeSize(frame.width * scale, frame.height * scale);
++
++        [self setBounds:NSMakeRect((screen.width - bounds.width) / 2,
++                                   (screen.height - bounds.height) / 2,
++                                   bounds.width, bounds.height)];
++        [self setNeedsDisplay:YES];
+     }
+ 
++#ifdef CONFIG_OPENGL
++    /* The guest may not draw by itself, so redraw at the new place */
++    with_bql(^{
++        gl_dirty = true;
++    });
++#endif
++
+     [self updateCursorLayout];
+ }
+ 
+@@ -1089,12 +1157,17 @@ - (void) handleMouseEvent:(NSEvent *)event
+ 
+     with_bql(^{
+         if (isAbsoluteEnabled) {
+-            CGFloat d = (CGFloat)screen.height / [self frame].size.height;
+-            NSPoint p = [event locationInWindow];
++            NSRect guest = [self guestRect];
++            CGFloat d = screen.height / guest.size.height;
++            NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
++            CGFloat x = (p.x - guest.origin.x) * d;
++            CGFloat y = screen.height - (p.y - guest.origin.y) * d;
+ 
+             /* Note that the origin for Cocoa mouse coords is bottom left, not top left. */
+-            qemu_input_queue_abs(dcl.con, INPUT_AXIS_X, p.x * d, 0, screen.width);
+-            qemu_input_queue_abs(dcl.con, INPUT_AXIS_Y, screen.height - p.y * d, 0, screen.height);
++            qemu_input_queue_abs(dcl.con, INPUT_AXIS_X,
++                                 MIN(MAX(x, 0), screen.width), 0, screen.width);
++            qemu_input_queue_abs(dcl.con, INPUT_AXIS_Y,
++                                 MIN(MAX(y, 0), screen.height), 0, screen.height);
+         } else {
+             qemu_input_queue_rel(dcl.con, INPUT_AXIS_X, [event deltaX]);
+             qemu_input_queue_rel(dcl.con, INPUT_AXIS_Y, [event deltaY]);
+@@ -1239,13 +1312,16 @@ - (void) drawMetalTexture:(id<MTLTexture>)texture
+             [metalLayer setColorspace:colorspace];
+             [metalLayer setAutoresizingMask:kCALayerWidthSizable |
+                                             kCALayerHeightSizable];
++            /* like guestRect */
++            [metalLayer setContentsGravity:kCAGravityResizeAspect];
++            [metalLayer setBackgroundColor:CGColorGetConstantColor(kCGColorBlack)];
+             /* above ANGLE's layer; the cursor's zPosition keeps it on top */
+             [[self layer] addSublayer:metalLayer];
+             metalQueue = [[texture device] newCommandQueue];
+         }
+         /*
+-         * The drawables have the guest's size, and Core Animation scales them
+-         * to the window. Setting their size or format discards them all, so
++         * The drawables have the guest's size, and Core Animation fits them
++         * in the window. Setting their size or format discards them all, so
+          * only do that when it changes.
+          */
+         if ([metalLayer pixelFormat] != [texture pixelFormat]) {
+@@ -1374,6 +1450,8 @@ - (id) init
+         }
+         [window setAcceptsMouseMovedEvents:YES];
+         [window setCollectionBehavior:NSWindowCollectionBehaviorFullScreenPrimary];
++        /* without a height, the guest would be told its monitor is gone */
++        [window setContentMinSize:NSMakeSize(320, 240)];
+         [window setTitle:qemu_name ? [NSString stringWithFormat:@"QEMU %s", qemu_name] : @"QEMU"];
+         [window setContentView:cocoaView];
+         [window makeKeyAndOrderFront:self];
+@@ -2426,24 +2504,33 @@ static void cocoa_gl_switch(DisplayChangeListener *dcl,
+     gl_dirty = true;
+ }
+ 
++/* Make the whole window black, then draw only in the given part of it. */
++static void cocoa_gl_clear_around(NSRect guest)
++{
++    glClearColor(0, 0, 0, 1);
++    glClear(GL_COLOR_BUFFER_BIT);
++    glViewport(lround(guest.origin.x), lround(guest.origin.y),
++               lround(guest.size.width), lround(guest.size.height));
++}
++
+ static void cocoa_gl_render(void)
+ {
+-    NSSize size = [cocoaView convertSizeToBacking:[cocoaView frame].size];
++    NSRect guest = [cocoaView convertRectToBacking:[cocoaView guestRect]];
+     GLint filter = qatomic_read(&zoom_interpolation) ? GL_LINEAR : GL_NEAREST;
+ 
+-    glViewport(0, 0, size.width, size.height);
+-
+     if (gl_scanout_borrow) {
+         DisplayGLTexture texture = gl_scanout_borrow(gl_scanout_id);
+ 
+         glBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
++        cocoa_gl_clear_around(guest);
+         glBindTexture(GL_TEXTURE_2D, texture.id);
+         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+         qemu_gl_run_texture_blit(dgc.gls, texture.y_0_top);
+     } else {
++        cocoa_gl_clear_around(guest);
+         glBindTexture(GL_TEXTURE_2D, surface->texture);
+         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+-        surface_gl_render_texture(dgc.gls, surface);
++        qemu_gl_run_texture_blit(dgc.gls, false);
+     }
+ }
+ 

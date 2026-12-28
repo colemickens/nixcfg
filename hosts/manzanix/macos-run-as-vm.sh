@@ -262,7 +262,9 @@ if [[ $graphics == ramfb ]]; then
   display=(-device ramfb -display cocoa)
 elif [[ $graphics == zink ]]; then
   # hostmem is guest address space for mapping Vulkan memory, not RAM.
-  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es)
+  # zoom-to-fit makes the window resizable; the guest follows its size, unless
+  # its compositor has a fixed mode set.
+  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es,zoom-to-fit=on)
 else
   display=(-device virtio-gpu-pci -display cocoa)
 fi
