@@ -12,8 +12,9 @@ def "main deploy" [ host: string ] {
 }
 
 def "main selfup" [verb: string] {
-  sudo nix build --accept-flake-config --profile "/nix/var/nix/profiles/system" $".#toplevels.(^hostname | str trim)"
-  sudo ./result/bin/switch-to-configuration $verb
+  let toplevel = (nix build --no-link --accept-flake-config $".#toplevels.(^hostname | str trim)" --print-out-paths)
+  sudo nix build --no-link --profile "/nix/var/nix/profiles/system" $toplevel
+  sudo $"($toplevel)/bin/switch-to-configuration" $verb
 }
 
 def "main darwinup" [] {
