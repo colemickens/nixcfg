@@ -104,6 +104,11 @@ in
               open-floating true
           }
 
+          window-rule {
+              match app-id=r#"^steam_app_"#
+              open-fullscreen true
+          }
+
           binds {
               Mod+Shift+Slash { show-hotkey-overlay; }
 
