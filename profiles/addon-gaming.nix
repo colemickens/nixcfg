@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   config = {
@@ -46,19 +46,27 @@
     home-manager.users.cole =
       { pkgs, config, ... }@hm:
       {
-        home.packages = with pkgs; [
-          evtest # misc input debug
-          linuxconsoletools # joystick testing
+        home.packages =
+          with pkgs;
+          [
+            evtest # misc input debug
+            linuxconsoletools # joystick testing
 
-          protonplus
+            protonplus
 
-          vkbasalt
-          goverlay
-          # vkpost # ??
-          # heroic
+            vkbasalt
+            goverlay
+            # vkpost # ??
+            # heroic
 
-          legendary-gl
-        ];
+            legendary-gl
+          ]
+          ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [
+            (pkgs.callPackage ./longshot-launcher.nix { })
+          ]
+          ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "aarch64-linux") [
+            (pkgs.callPackage ./longshot-builder.nix { })
+          ];
         programs = {
           mangohud = {
             enable = true;

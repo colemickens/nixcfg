@@ -4,6 +4,23 @@ Reminders for coding agents working in this repo. Check whether an item can be
 resolved when you touch related code or update `flake.lock`. Delete the item in
 the same commit that resolves it.
 
+## Unpin `longshot-builder` from PR #2692
+
+- **Added**: 2026-12-29
+- **Where**: `profiles/longshot-builder.nix`, pinned to commit
+  `8bd637aeeede289903018cc6b54e05fba4a98e57` from
+  https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/2692
+  (`builder/aarch64-linux`), used on `aarch64-linux` via
+  `profiles/addon-gaming.nix`.
+- **Why**: upstream Longshot `main` and `LongshotLauncher` releases only
+  support `x86_64` on Linux; PR #2692 adds native AArch64 Linux support
+  (Apple M5, 16 KB pages, Borealis).
+- **Undo when** PR #2692 is merged into `MagicBeanDev/Longshot`'s `main` (or
+  upstream ships native `aarch64-linux` releases).
+- **How to undo**: update `profiles/longshot-builder.nix` to a tagged release
+  on `main` (or switch `profiles/addon-gaming.nix` to an official `aarch64`
+  launcher release if one exists), and delete this item.
+
 ## Unpin `nh`
 
 - **Added**: 2026-12-28
