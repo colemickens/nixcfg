@@ -28,8 +28,6 @@ in
       package = tidewmPkg;
     };
 
-    environment.systemPackages = [ pkgs.xwayland-satellite ];
-
     home-manager.users.cole =
       { pkgs, ... }:
       {

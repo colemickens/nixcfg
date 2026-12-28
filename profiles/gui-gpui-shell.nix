@@ -16,6 +16,7 @@ in
 
     environment.systemPackages = [
       inputs.gpui-shell.packages.${pkgs.stdenv.hostPlatform.system}.default
+      pkgs.xwayland-satellite
     ];
 
     home-manager.users.cole = {
