@@ -89,6 +89,9 @@ Settings > Privacy & Security > System & App Protection Override. In Rex, that
 is its `Rex Server.app`. While the pointer is in the VM's window, only the VM
 then gets them. Ctrl-Option-G gives them back to macOS.
 
+`zink` also shares the clipboard both ways, for text only. The VM gets anything
+you copy on the Mac right away, passwords included.
+
 `--help` explains the rest. The script only works on this Mac: it looks for the
 partitions by UUID.
 

@@ -1,0 +1,87 @@
+Make paprika-vdagent work with QEMU's own vdagent, not only with SPICE clients.
+
+- QEMU asks for the agent's capabilities when it connects, and disconnects the
+  agent if it gets them twice. So only answer, don't also announce them first.
+- Both sides number their claims to the clipboard. After a claim by the host,
+  the next number is one higher, and a host's claim with the number the guest
+  used last wins. This is what spice-vdagentd does. Without it, the first copy
+  was lost each time the other side had copied last.
+- Always offer the host's text as plain text. The agent guessed a type from the
+  contents, so apps found no text to paste after copying, for example, a
+  certificate or a Perl script.
+
+diff --git a/src/spice/protocol.rs b/src/spice/protocol.rs
+index e6d6792..59c925a 100644
+--- a/src/spice/protocol.rs
++++ b/src/spice/protocol.rs
+@@ -123,7 +123,7 @@ pub(super) fn parse_clipboard_grab(
+             return Ok((selection, Some(value), Vec::new()));
+         };
+         let index = selection_kind.spice_id() as usize;
+-        if value < guard.serial_counters[index] {
++        if value.wrapping_add(1) < guard.serial_counters[index] {
+             debug!(
+                 "discarding stale host clipboard GRAB serial {} < {}",
+                 value, guard.serial_counters[index]
+@@ -131,7 +131,8 @@ pub(super) fn parse_clipboard_grab(
+             return Ok((selection, Some(value), Vec::new()));
+         }
+         serial = Some(value);
+-        guard.serial_counters[index] = value;
++        guard.serial_counters[index] =
++            guard.serial_counters[index].max(value.wrapping_add(1));
+         offset += 4;
+     }
+ 
+@@ -332,7 +333,7 @@ mod tests {
+         assert_eq!(selection, ClipboardSelection::Clipboard.spice_id());
+         assert_eq!(serial, Some(9));
+         assert_eq!(types, vec![VD_AGENT_CLIPBOARD_UTF8_TEXT]);
+-        assert_eq!(state.lock().unwrap().serial_counters[0], 9);
++        assert_eq!(state.lock().unwrap().serial_counters[0], 10);
+     }
+ 
+     #[test]
+diff --git a/src/spice/transport.rs b/src/spice/transport.rs
+index fe0ad42..256f557 100644
+--- a/src/spice/transport.rs
++++ b/src/spice/transport.rs
+@@ -65,8 +65,6 @@ impl SpiceTransport {
+             max_text_bytes,
+         };
+ 
+-        transport.send_capabilities(true)?;
+-
+         let reader_path = path.to_path_buf();
+         let event_sender = sender.clone();
+         thread::Builder::new()
+@@ -452,7 +450,7 @@ mod tests {
+     }
+ 
+     fn connect() -> (SpiceTransport, UnixStream, mpsc::Receiver<TransportEvent>) {
+-        let (guest, mut host) = UnixStream::pair().unwrap();
++        let (guest, host) = UnixStream::pair().unwrap();
+         host.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+         host.set_write_timeout(Some(Duration::from_secs(2)))
+             .unwrap();
+@@ -464,7 +462,6 @@ mod tests {
+             1024,
+         )
+         .unwrap();
+-        assert_eq!(read_message(&mut host).0, VD_AGENT_ANNOUNCE_CAPABILITIES);
+         (transport, host, events)
+     }
+ 
+diff --git a/src/wayland.rs b/src/wayland.rs
+index b0edf32..48b7f16 100644
+--- a/src/wayland.rs
++++ b/src/wayland.rs
+@@ -171,7 +171,7 @@ impl Clipboard for WaylandClipboard {
+         copy(
+             options,
+             CopySource::Bytes(text.as_bytes().to_vec().into()),
+-            CopyMimeType::Autodetect,
++            CopyMimeType::Text,
+         )
+         .context("failed to write Wayland clipboard text")?;
+ 

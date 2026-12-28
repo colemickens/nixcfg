@@ -157,6 +157,22 @@ the same commit that resolves it.
   `qemuPatch` line. Keep `patches` too until the next item is resolved: it holds
   `vm-virglrenderer-shm-sharing.patch`. Delete this item once both are gone.
 
+## Drop the patch to manzanix's clipboard agent
+
+- **Added**: 2026-12-28
+- **Where**: `patches/vm-paprika-vdagent-qemu.patch`, used by
+  `hosts/manzanix/vm-clipboard-agent.nix`.
+- **Why**: with QEMU's own vdagent, paprika-vdagent is disconnected at once, and
+  loses the first copy after the other side copied something. Reported in
+  https://github.com/thelicato/paprika-vdagent/issues/1.
+  It also guesses the type of copied text, so apps can't paste some of it, such
+  as certificates. Reported in
+  https://github.com/thelicato/paprika-vdagent/issues/2.
+- **Undo when** a paprika-vdagent release works without it.
+- **Test**: in the VM, copy on the Mac, then in the VM, then on the Mac again,
+  and paste on the other side each time.
+- **How to undo**: remove the `patches` line and the patch, and delete this item.
+
 ## Drop manzanix's experimental Mesa for Zink
 
 - **Added**: 2026-12-24

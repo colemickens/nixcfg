@@ -53,6 +53,22 @@
         environment.sessionVariables.MESA_LOADER_DRIVER_OVERRIDE = "zink";
         # A fixed menu title, for extraConfig below.
         boot.loader.grub.configurationName = "vm";
+        # Share the clipboard with the Mac, over a port that the script adds.
+        services.udev.extraRules = ''
+          SUBSYSTEM=="virtio-ports", ATTR{name}=="com.redhat.spice.0", OWNER="cole"
+        '';
+        systemd.user.services.vm-clipboard = {
+          description = "Share the clipboard with the Mac";
+          wantedBy = [ "graphical-session.target" ];
+          partOf = [ "graphical-session.target" ];
+          after = [ "graphical-session.target" ];
+          unitConfig.ConditionPathExists = "/dev/virtio-ports/com.redhat.spice.0";
+          serviceConfig = {
+            ExecStart = lib.getExe (pkgs.callPackage ./vm-clipboard-agent.nix { });
+            Restart = "on-failure";
+            RestartSec = 2;
+          };
+        };
       };
     };
 

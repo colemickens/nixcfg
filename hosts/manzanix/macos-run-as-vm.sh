@@ -52,6 +52,8 @@
 #               or more fingers, the terminal must be allowed to control the whole
 #               Mac in System Settings > Privacy & Security > System & App
 #               Protection Override, or macOS also acts on them.
+#               Copied text is shared both ways. The guest gets what is copied on
+#               the Mac at once, not only when it is pasted there.
 #   software    virtio-gpu without acceleration: the guest draws everything on
 #               the CPU. Uses nixpkgs' plain QEMU. For getting at the install
 #               when zink does not work.
@@ -272,6 +274,12 @@ elif [[ $graphics == zink ]]; then
   # The guest gets gestures from the Mac's trackpad as raw touches. The pointer
   # and clicks still come from usb-tablet below.
   display+=(-device virtio-touchpad-pci)
+  # Clipboard sharing, for vm-clipboard in the "vm" specialisation.
+  display+=(
+    -device virtio-serial-pci
+    -chardev qemu-vdagent,id=vdagent,name=vdagent,clipboard=on
+    -device virtserialport,chardev=vdagent,name=com.redhat.spice.0
+  )
 else
   display=(-device virtio-gpu-pci -display cocoa)
 fi
