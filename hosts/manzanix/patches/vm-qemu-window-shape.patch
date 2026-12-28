@@ -11,6 +11,9 @@ fixed mode), its screen is scaled to fit, centered, with black bars. The
 OpenGL, Metal and 2D ways of drawing all do that, and the mouse and the cursor
 follow the picture.
 
+Such a window also opens with the size and position it last had. macOS keeps
+them in QEMU's preferences, under the name given with -name.
+
 The 2D way also keeps the framebuffer alive until Core Animation has read it.
 It could already crash when the guest replaced it during a redraw, and this
 adds a redraw at that moment.
@@ -18,7 +21,7 @@ adds a redraw at that moment.
 Not upstream.
 
 diff --git a/ui/cocoa.m b/ui/cocoa.m
-index 018f1b1..0b75037 100644
+index 018f1b1..5791cc3 100644
 --- a/ui/cocoa.m
 +++ b/ui/cocoa.m
 @@ -303,6 +303,7 @@ - (bool) handleEventLocked:(NSEvent *)event;
@@ -235,7 +238,16 @@ index 018f1b1..0b75037 100644
          [window setTitle:qemu_name ? [NSString stringWithFormat:@"QEMU %s", qemu_name] : @"QEMU"];
          [window setContentView:cocoaView];
          [window makeKeyAndOrderFront:self];
-@@ -2426,24 +2504,33 @@ static void cocoa_gl_switch(DisplayChangeListener *dcl,
+@@ -1408,6 +1486,8 @@ - (void)applicationDidFinishLaunching: (NSNotification *) note
+ {
+     COCOA_DEBUG("QemuCocoaAppController: applicationDidFinishLaunching\n");
+     allow_events = true;
++    /* updateUIInfo did nothing before, and nothing may resize the window now */
++    [cocoaView updateUIInfo];
+ }
+ 
+ - (void)applicationWillTerminate:(NSNotification *)aNotification
+@@ -2426,24 +2506,33 @@ static void cocoa_gl_switch(DisplayChangeListener *dcl,
      gl_dirty = true;
  }
  
@@ -273,3 +285,52 @@ index 018f1b1..0b75037 100644
      }
  }
  
+@@ -2542,6 +2631,29 @@ static void cocoa_display_early_init(DisplayOptions *o)
+     }
+ }
+ 
++/* Give the window the frame saved under this name, and keep saving it. */
++static void restore_window_frame(NSWindow *window, NSString *name)
++{
++    NSString *key = [@"NSWindow Frame " stringByAppendingString:name];
++    NSString *saved = [[NSUserDefaults standardUserDefaults] stringForKey:key];
++    double x, y, w, h;
++
++    /* This also restores it, but on the screen that has the focus. */
++    [window setFrameAutosaveName:name];
++
++    /* Go to the exact place, if its title bar is on a connected screen. */
++    if (saved &&
++        sscanf([saved UTF8String], "%lf %lf %lf %lf", &x, &y, &w, &h) == 4) {
++        for (NSScreen *screen in [NSScreen screens]) {
++            if (NSPointInRect(NSMakePoint(x + w / 2, y + h - 10),
++                              [screen visibleFrame])) {
++                [window setFrame:NSMakeRect(x, y, w, h) display:YES];
++                break;
++            }
++        }
++    }
++}
++
+ static void cocoa_display_init(DisplayState *ds, DisplayOptions *opts)
+ {
+     NSAutoreleasePool * pool = [[NSAutoreleasePool alloc] init];
+@@ -2642,7 +2754,17 @@ static void cocoa_display_init(DisplayState *ds, DisplayOptions *opts)
+     }
+ 
+     if (opts->u.cocoa.has_zoom_to_fit && opts->u.cocoa.zoom_to_fit) {
+-        [cocoaView window].styleMask |= NSWindowStyleMaskResizable;
++        NSWindow *window = [cocoaView window];
++
++        window.styleMask |= NSWindowStyleMaskResizable;
++        if (qemu_name && qemu_console_ui_info_supported(dcl.con)) {
++            /*
++             * Open where the user left it, and remember that from now on.
++             * Not for a window that the guest reshapes, see resizeWindow.
++             */
++            restore_window_frame(window,
++                [NSString stringWithFormat:@"QEMU %s", qemu_name]);
++        }
+     }
+ 
+     zoom_interpolation = opts->u.cocoa.has_zoom_interpolation &&
