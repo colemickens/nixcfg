@@ -23,8 +23,7 @@
     nh.url = "github:nix-community/nh/pull/924/head";
 
     # mitos (fork of helix)
-    # pinned: the next rev does not compile, see AGENTS-TODO.md
-    mitos.url = "github:mitos-editor/mitos/a99989254c9b99c4041e92db19100241e6e33a1a";
+    mitos.url = "github:mitos-editor/mitos";
     mitos.inputs.nixpkgs.follows = "nixos-unstable";
 
     # preservation
