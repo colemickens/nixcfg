@@ -43,6 +43,8 @@
       # tidewm.configuration.nixcfg.desktop.session = "tidewm";
     };
 
+    services.bootvine.enable = true;
+
     boot.loader.grub.timeoutStyle = "menu";
     boot.loader.grub.timeout = 5;
 
