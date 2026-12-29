@@ -1490,6 +1490,22 @@
       }
     },
     "nixpkgs_16": {
+      "locked": {
+        "lastModified": 1793225069,
+        "narHash": "sha256-sx1f99WGrDfJ83KKuQrqGPmot0rnDgmpLJDzpU2oHQQ=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e62746b0b472753ef019baceab6f1e2e52014980",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_17": {
       "inputs": {
         "nixpkgs-src": "nixpkgs-src"
       },
@@ -1770,6 +1786,24 @@
         "type": "github"
       }
     },
+    "rexia": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_16"
+      },
+      "locked": {
+        "lastModified": 1798570252,
+        "narHash": "sha256-xyoxPskNfq2CieiP165FbPGJX8gnF2AmVrtVqz/a0NY=",
+        "owner": "hackrdotsh",
+        "repo": "rexia",
+        "rev": "0cf04a6b8438c9d544cde6d604899f6a110cdb6c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hackrdotsh",
+        "repo": "rexia",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "aurora": "aurora",
@@ -1795,6 +1829,7 @@
         "preservation": "preservation",
         "rex": "rex",
         "rex-rune": "rex-rune",
+        "rexia": "rexia",
         "sops-nix": "sops-nix",
         "spotifast": "spotifast",
         "tidewm": "tidewm",
@@ -2160,7 +2195,7 @@
     "underclass": {
       "inputs": {
         "devenv": "devenv",
-        "nixpkgs": "nixpkgs_16",
+        "nixpkgs": "nixpkgs_17",
         "systems": "systems_6"
       },
       "locked": {
