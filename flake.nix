@@ -91,6 +91,10 @@
     # keeps its own nixpkgs: it needs a recent Rust and Zig, and its binary cache
     # (rex-rune.cachix.org) only has builds against that pin
     rex-rune.url = "github:shuv1337/rex-rune";
+
+    # rexia (native linux client for rex)
+    # no nixpkgs follows: its binary cache only has builds with its own nixpkgs
+    rexia.url = "github:hackrdotsh/rexia";
   };
 
   outputs =

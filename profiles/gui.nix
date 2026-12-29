@@ -24,6 +24,7 @@
     ../mixins/ledger.nix
     ../mixins/mpv.nix
     ../mixins/pipewire.nix
+    ../mixins/rexia.nix
   ];
 
   options.nixcfg.desktop.session = lib.mkOption {

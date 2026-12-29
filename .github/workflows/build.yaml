@@ -41,9 +41,9 @@ jobs:
         extra-conf: |
           otlp = true
           otlp-endpoint = https://otlp.mickens.us
-          extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI= ci.chakany.systems-1:ddcAi38+Jg66LGr9n74yz4Qb5iBTRdBxMWk6exKKJyc= rex-rune.cachix.org-1:a4YAUumUdnqntmKL5x1x7tg5v6JQ7Th2S8oBIZlO71E=
-          extra-substituters = https://cache.cum.navy https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache https://rex-rune.cachix.org
-          extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache https://rex-rune.cachix.org
+          extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI= ci.chakany.systems-1:ddcAi38+Jg66LGr9n74yz4Qb5iBTRdBxMWk6exKKJyc= rex-rune.cachix.org-1:a4YAUumUdnqntmKL5x1x7tg5v6JQ7Th2S8oBIZlO71E= snowstead-1-189-01a29cc9-9b94-7159-a6fb-5da51f637d88:jnFq/VmcVbV+rigVh/kJF512EIuFDtGVLwM9pPwzLUI=
+          extra-substituters = https://cache.cum.navy https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache https://rex-rune.cachix.org https://hackr.snowstead.com/rexia
+          extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache https://rex-rune.cachix.org https://hackr.snowstead.com/rexia
           extra-experimental-features = auto-allocate-uids cgroups
           auto-allocate-uids = true
           use-cgroups = true
