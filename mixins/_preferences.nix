@@ -156,9 +156,8 @@ rec {
         lexend
         maple-mono.truetype-autohint
         iosevka-bin
-        # disabled: slow to build from source, see AGENTS-TODO.md
-        # iosevka-comfy.comfy-fixed # always include our favesies
-        # iosevka-comfy.comfy-motion # always include our favesies
+        iosevka-comfy.comfy-fixed # always include our favesies
+        iosevka-comfy.comfy-motion # always include our favesies
       ]);
   };
 }

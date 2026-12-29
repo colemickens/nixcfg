@@ -101,15 +101,6 @@ the same commit that resolves it.
   line, check that `systemd.services.sshd.wantedBy` for manzanix still has
   `multi-user.target`, and delete this item.
 
-## Re-enable the `iosevka-comfy` fonts
-
-- **Added**: 2026-12-27
-- **Where**: `font.allPackages` in `mixins/_preferences.nix`.
-- **Why**: they were not in our binary caches, and building them from source
-  is slow and uses a lot of memory. `iosevka-bin` is prebuilt and stays.
-- **Undo when** a cache has them for the locked `nixos-unstable`.
-- **How to undo**: uncomment the two lines and delete this item.
-
 ## Drop the VictoriaTraces changes to the "Nix build farm" dashboard
 
 - **Added**: 2026-12-27
