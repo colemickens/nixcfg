@@ -21,6 +21,7 @@
 
     ../mixins/fonts.nix
     ../mixins/ghostty.nix
+    ../mixins/ledger.nix
     ../mixins/mpv.nix
     ../mixins/pipewire.nix
   ];
@@ -57,6 +58,11 @@
     };
 
     programs.noisetorch.enable = true;
+
+    # niri enables gnome-keyring, which enables this by default. It sets
+    # SSH_AUTH_SOCK for the whole user session. mkForce keeps it off even if
+    # another module enables it.
+    services.gnome.gcr-ssh-agent.enable = lib.mkForce false;
 
     home-manager.users.cole =
       { pkgs, config, ... }:
@@ -105,11 +111,6 @@
           xdgFirefoxApp "private" "web-browser"
             false;
         xdg.dataFile."applications/firefox.desktop".text = xdgFirefoxApp "none" "firefox" true;
-
-        services = {
-          gpg-agent.pinentry.package = pkgs.pinentry-egui;
-          gpg-agent.pinentry.program = "pinentry-egui";
-        };
 
         home.packages = with pkgs; [
           # browsers

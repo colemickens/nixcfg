@@ -32,7 +32,7 @@ in
     # ../../mixins/pam-u2f.nix
 
     # ../../mixins/android.nix
-    # ../../mixins/ledger.nix
+    ../../mixins/gpg-agent.nix
     ../../mixins/obs.nix # fucking Android can't _rotate it's webcam feed_
     # ../../mixins/podman.nix
     ../../mixins/syncthing.nix
