@@ -126,6 +126,7 @@
           krita
 
           zed-editor
+          inputs.rex-rune.packages.${pkgs.stdenv.hostPlatform.system}.default
 
           # video/audio
           glide-media-player
