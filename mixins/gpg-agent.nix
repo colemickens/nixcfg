@@ -6,11 +6,6 @@
     # to allow it to do ccid stuffs
     hardware.gpgSmartcards.enable = true;
 
-    # we're using ledger->openpgp_xl as a smartcard
-    # well, not anymore, but it can't hurt, I do
-    # use the Ledger still, so still want the udev rules
-    hardware.ledger.enable = true;
-
     # pull in yubikey udev rules too
     # TODO: hardware.gpgSmartcards should maybe cover this?
     services.udev.packages = [ pkgs.yubikey-personalization ];
@@ -44,8 +39,8 @@
             # enable-ssh-support
             allow-preset-passphrase
           '';
-          # pinentryFlavor = "gnome3";
-          # pinentryFlavor = null;
+          pinentry.package = pkgs.pinentry-egui;
+          pinentry.program = "pinentry-egui";
           defaultCacheTtl = 34560000;
           defaultCacheTtlSsh = 34560000;
           maxCacheTtl = 34560000;

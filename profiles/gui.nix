@@ -21,6 +21,7 @@
 
     ../mixins/fonts.nix
     ../mixins/ghostty.nix
+    ../mixins/ledger.nix
     ../mixins/mpv.nix
     ../mixins/pipewire.nix
   ];
@@ -105,11 +106,6 @@
           xdgFirefoxApp "private" "web-browser"
             false;
         xdg.dataFile."applications/firefox.desktop".text = xdgFirefoxApp "none" "firefox" true;
-
-        services = {
-          gpg-agent.pinentry.package = pkgs.pinentry-egui;
-          gpg-agent.pinentry.program = "pinentry-egui";
-        };
 
         home.packages = with pkgs; [
           # browsers

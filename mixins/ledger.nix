@@ -2,14 +2,7 @@
 
 {
   config = {
+    # udev rules, so that apps can reach the Ledger
     hardware.ledger.enable = true;
-
-    home-manager.users.cole =
-      { pkgs, ... }:
-      {
-        home.packages = with pkgs; [
-          ledger-live-desktop
-        ];
-      };
   };
 }
