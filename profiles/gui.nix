@@ -59,6 +59,11 @@
 
     programs.noisetorch.enable = true;
 
+    # niri enables gnome-keyring, which enables this by default. It sets
+    # SSH_AUTH_SOCK for the whole user session. mkForce keeps it off even if
+    # another module enables it.
+    services.gnome.gcr-ssh-agent.enable = lib.mkForce false;
+
     home-manager.users.cole =
       { pkgs, config, ... }:
 
