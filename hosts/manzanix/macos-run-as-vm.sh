@@ -32,6 +32,10 @@
 # is on an internal disk, has the expected type and size, is not mounted by
 # macOS, and is not held open by any process; any mismatch aborts.
 #
+# The external games drive (games-drive.nix) is attached too if it is plugged in
+# when the VM starts. The guest gets only its partition named "manzanix-games",
+# read-write, as a second disk.
+#
 # Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--graphics=MODE]
 #   --dry-run   run every check, print the command, and exit without
 #               starting QEMU
@@ -79,6 +83,10 @@ ROOT_PARTUUID="95EEF5DC-7F70-440D-B2EB-3C0ED7723B49"
 ESP_SIZE=536870912
 BOOT_SIZE=1073741824
 ROOT_SIZE=286998085632
+
+# GPT name of the games drive's partition. Its UUID and size are not checked, so
+# that any drive formatted as README.md says works.
+GAMES_PARTNAME="manzanix-games"
 
 # Partition type GUIDs for the virtual GPT.
 TYPE_RESERVED="8DA63339-0007-60C0-C436-083AC8230908" # Linux reserved
@@ -161,6 +169,28 @@ esp_dev="$(check_partition ESP "$ESP_PARTUUID" "$ESP_SIZE" "EFI")"
 boot_dev="$(check_partition BOOT "$BOOT_PARTUUID" "$BOOT_SIZE" "Linux Filesystem")"
 root_dev="$(check_partition ROOT "$ROOT_PARTUUID" "$ROOT_SIZE" "Linux Filesystem")"
 
+# Print the /dev node of the games drive's partition, or nothing if it is not
+# plugged in.
+find_games() {
+  local dev found=""
+  for dev in /dev/disk*s*; do
+    [[ "$dev" =~ ^/dev/disk[0-9]+s[0-9]+$ ]] || continue
+    [[ "$(plist_get IORegistryEntryName "$dev")" == "$GAMES_PARTNAME" ]] || continue
+    [[ -z "$found" ]] || die "both $found and $dev are named $GAMES_PARTNAME"
+    found="$dev"
+  done
+  [[ -n "$found" ]] || return 0
+
+  [[ "$(plist_get Internal "$found")" == "false" ]] || die "games drive ($found): not on an external disk"
+  [[ "$(plist_get Content "$found")" == "Linux Filesystem" ]] ||
+    die "games drive ($found): partition type '$(plist_get Content "$found")' != expected 'Linux Filesystem'"
+  [[ -z "$(plist_get MountPoint "$found")" ]] ||
+    die "games drive ($found): mounted by macOS at $(plist_get MountPoint "$found"); unmount it first (diskutil unmount $found)"
+
+  echo "$found"
+}
+games_dev="$(find_games)"
+
 # All three must sit on the same physical disk.
 parent() { plist_get ParentWholeDisk "$1"; }
 [[ "$(parent "$esp_dev")" == "$(parent "$boot_dev")" && "$(parent "$boot_dev")" == "$(parent "$root_dev")" ]] ||
@@ -185,6 +215,7 @@ if [[ $esp_rw -eq 0 ]]; then
 fi
 echo "BOOT: $boot_dev (read-write)"
 echo "ROOT: $root_dev (read-write)"
+echo "GAMES: $([[ -n "$games_dev" ]] && echo "$games_dev (read-write)" || echo "not plugged in")"
 
 build() { # build <attr> -> store path; ^out leaves out man pages, which some packages add
   nix build --out-link "$ROOTS_DIR/$1" --print-out-paths --inputs-from "$REPO_DIR" "nixpkgs-unstable#$1^out"
@@ -315,6 +346,13 @@ qemu_args=(
   -device virtio-blk-pci,drive=disk,bootindex=0
 )
 
+if [[ -n "$games_dev" ]]; then
+  qemu_args+=(
+    -drive "if=none,id=games,format=raw,file.driver=host_device,file.filename=$games_dev"
+    -device virtio-blk-pci,drive=games
+  )
+fi
+
 # GRUB boots the "vm" specialisation when it sees this (configuration.nix).
 [[ $graphics == zink ]] && qemu_args+=(-smbios type=1,family=manzanix-zink)
 
@@ -371,7 +409,7 @@ trap 'rm -rf "$lock_dir"' EXIT
 sudo -v
 
 # Refuse if anything on the host already has a partition open.
-for dev in "$esp_dev" "$boot_dev" "$root_dev"; do
+for dev in "$esp_dev" "$boot_dev" "$root_dev" ${games_dev:+"$games_dev"}; do
   holders="$(sudo lsof -- "$dev" "$(raw "$dev")" 2>/dev/null || true)"
   if [[ -n "$holders" ]]; then
     echo "$holders" >&2

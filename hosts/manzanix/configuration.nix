@@ -21,6 +21,7 @@
     inputs.determinate.nixosModules.default
 
     ./unfree.nix
+    ./games-drive.nix
 
     inputs.bootvine.nixosModules.default
   ];

@@ -95,6 +95,9 @@ you copy on the Mac right away, passwords included.
 Sound works with `zink` too, on the Mac's default output. The VM has no
 microphone.
 
+The [games drive](#manzanix-games-drive) is attached if it is plugged in when the
+VM starts. Plugging it in later has no effect on a running VM.
+
 [vm-usb.nu](hosts/manzanix/vm-usb.nu) passes USB devices through while the VM
 runs. Without an ID, `attach` and `detach` let you pick a device:
 
@@ -106,6 +109,26 @@ hosts/manzanix/vm-usb.nu detach 1234:5678
 
 `macos-run-as-vm.sh --help` explains the rest. That script only works on this
 Mac: it looks for the partitions by UUID.
+
+## Manzanix games drive
+
+An external drive for Steam games mounts at `/mnt/games` when it is plugged in,
+natively or [in the VM](#manzanix-in-a-vm). Manzanix boots normally without it.
+See [games-drive.nix](hosts/manzanix/games-drive.nix).
+
+To format one, from Linux. **This erases `/dev/sdX`**, so check the name with
+`lsblk` first. The partition and the filesystem must both be named
+`manzanix-games`:
+
+```sh
+nix shell nixpkgs#gptfdisk nixpkgs#e2fsprogs
+sudo sgdisk --zap-all -n 1:0:0 -t 1:8300 -c 1:manzanix-games /dev/sdX
+sudo mkfs.ext4 -m 0 -L manzanix-games /dev/sdX1  # nvme0n1p1 style for NVMe
+sudo chown cole: /mnt/games                      # once it has mounted
+```
+
+Then add `/mnt/games` in Steam > Settings > Storage. Close Steam and run
+`sudo umount /mnt/games` before unplugging the drive.
 
 ## Where to make changes
 
