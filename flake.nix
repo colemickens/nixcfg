@@ -86,6 +86,11 @@
     # rex (superlogical's terminal multiplexer, prebuilt)
     rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
     rex.inputs.nixpkgs.follows = "nixos-unstable";
+
+    # rex-rune (unofficial native client for rex)
+    # keeps its own nixpkgs: it needs a recent Rust and Zig, and its binary cache
+    # (rex-rune.cachix.org) only has builds against that pin
+    rex-rune.url = "github:shuv1337/rex-rune";
   };
 
   outputs =
