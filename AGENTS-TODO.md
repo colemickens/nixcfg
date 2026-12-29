@@ -60,42 +60,17 @@ the same commit that resolves it.
 - **How to undo**: set `mitos.url` back to `github:mitos-editor/mitos`, remove
   the comment above it, run `nix flake update mitos`, and delete this item.
 
-## Drop the `nixd` cherry-pick
+## Drop the `cosmic-ext-ctl` fix on `colemickens/nixos-unstable`
 
 - **Added**: 2026-12-26
-- **Where**: `nixd: pin to llvmPackages_21 to fix the build` on the
-  `colemickens/nixpkgs-unstable` branch of `colemickens/nixpkgs`, not in this
-  repo.
-- **Why**: nixd 2.9.4 does not compile against LLVM 23, which breaks `manzana`.
-  It is a cherry-pick of https://github.com/NixOS/nixpkgs/pull/606829.
-  `colemickens/nixos-unstable` already has that PR from upstream.
-- **Undo when** upstream `nixpkgs-unstable` contains
-  `147dcafcd236bb70fbdd7a3c763fd767abff8650`.
-- **How to undo**: rebase the branch onto upstream `nixpkgs-unstable`, drop the
-  cherry-pick if it is still there (it should be empty), run
-  `nix flake update nixpkgs-unstable` here, and delete this item.
-
-## Drop the build fixes on `colemickens/nixos-unstable`
-
-- **Added**: 2026-12-26
-- **Where**: five commits on the `colemickens/nixos-unstable` branch of
-  `colemickens/nixpkgs`, not in this repo.
-- **Why**: without them the graphical Linux hosts do not build:
-  - `rivalcfg` needs flit-core 3, nixpkgs moved to 4. Cherry-picked from
-    https://github.com/NixOS/nixpkgs/pull/607451.
-  - `isd` fails nixpkgs' new Python metadata check. Cherry-picked from
-    https://github.com/NixOS/nixpkgs/pull/607351.
-  - `cosmic-ext-ctl`'s tests fail on Rust 1.100, so the commit disables them.
-    No upstream PR as of 2026-12-26.
-  - `gnustep-base`, which `unar` needs, does not configure with Clang 23.
-    Cherry-picked from https://github.com/NixOS/nixpkgs/pull/607236.
-  - `iosevka`, and so `iosevka-comfy`, passes npm a flag it now rejects.
-    Cherry-picked from https://github.com/NixOS/nixpkgs/pull/607305.
-- **Undo when** upstream `nixos-unstable` builds each package. They can be
-  dropped one at a time.
+- **Where**: `cosmic-ext-ctl: disable tests` on the `colemickens/nixos-unstable`
+  branch of `colemickens/nixpkgs`, not in this repo.
+- **Why**: `cosmic-ext-ctl`'s tests fail on Rust 1.100, so the graphical Linux
+  hosts do not build without it. No upstream PR as of 2026-12-26.
+- **Undo when** upstream `nixos-unstable` builds `cosmic-ext-ctl`.
 - **How to undo**: drop the commit while rebasing the branch onto upstream
-  `nixos-unstable`, run `nix flake update nixos-unstable` here, and delete its
-  part of this item.
+  `nixos-unstable`, run `nix flake update nixos-unstable` here, and delete this
+  item.
 
 ## Re-enable the `cosmic` specialisations
 
