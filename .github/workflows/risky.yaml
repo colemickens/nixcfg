@@ -54,7 +54,7 @@ jobs:
       with:
         extra-conf: |
           otlp = true
-          otlp-endpoint = https://otlp.mickens.us
+          otlp-endpoint = https://zeph.skunk-cloud.ts.net:4318
           extra-trusted-public-keys = cache.cum.navy-1:IFGBSHhUYM3c+2sJj0MMwcCG+9bOr5UahzdnPsV9JKA= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
           extra-substituters = https://edge.cache.flakehub.com?priority=10 https://cache.cum.navy https://cache.numtide.com
           extra-trusted-substituters = https://cache.cum.navy https://cache.numtide.com
