@@ -139,6 +139,8 @@ in
       ./patches/vm-qemu-hvf-blob-subregion.patch
       # Without it the guest's desktop is limited to about 25 fps.
       (qemuPatch "display-pacing" "sha256-OKmw88tLECSOVd0Fio66yk96QH3w/usR/4T5PQ2mN/8=")
+      # QEMU crashing on a stray mouse or key event after the guest shuts down.
+      ./patches/vm-qemu-cocoa-quit-crash.patch
       # Showing a guest compositor that renders with Vulkan or Zink.
       ./patches/vm-qemu-shm-scanout.patch
       # Drawing that memory with Metal instead of uploading it on the CPU.

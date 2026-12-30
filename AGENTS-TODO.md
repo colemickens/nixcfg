@@ -112,6 +112,19 @@ the same commit that resolves it.
 - **How to undo**: remove the patch and its line in `vm-qemu.nix`, and delete
   this item.
 
+## Drop manzanix's fix for QEMU crashing as it exits
+
+- **Added**: 2026-12-30
+- **Where**: `hosts/manzanix/patches/vm-qemu-cocoa-quit-crash.patch`, applied in
+  `vm-qemu.nix`. Only `--graphics=zink` uses that QEMU.
+- **Why**: QEMU's window still gets events after its cleanup has freed the
+  keyboard state, so an event at that moment crashed it. QEMU's master still had
+  the bug on 2026-12-30. Not reported by us.
+- **Undo when** `ui/cocoa.m` in nixpkgs-unstable's QEMU no longer uses `kbd`
+  after `cocoa_display_cleanup()` has freed it.
+- **How to undo**: remove the patch and its line in `vm-qemu.nix`, and delete
+  this item.
+
 ## Drop manzanix's virglrenderer pin and QEMU patches
 
 - **Added**: 2026-12-24

@@ -1,0 +1,42 @@
+ui/cocoa: ignore events while QEMU exits
+
+When the guest powers off, qemu_cleanup() frees the keyboard state on the main
+loop's thread. The Cocoa thread keeps running until exit() is done, so an event
+that arrives in between dereferences NULL:
+
+  qkbd_state_modifier_get
+  -[QemuCocoaView handleEventLocked:]
+  -[QemuCocoaView handleEvent:]
+  -[QemuApplication sendEvent:]
+
+Both sides hold the BQL, so checking the pointer is enough.
+
+--- a/ui/cocoa.m
++++ b/ui/cocoa.m
+@@ -822,6 +822,14 @@
+     NSUInteger modifiers = [event modifierFlags];
+ 
+     /*
++     * QEMU is exiting: cocoa_display_cleanup() has run on the main loop's
++     * thread, but this one gets events until the process ends. Drop them.
++     */
++    if (!kbd) {
++        return true;
++    }
++
++    /*
+      * Check -[NSEvent modifierFlags] here.
+      *
+      * There is a NSEventType for an event notifying the change of
+@@ -1204,7 +1212,10 @@
+ - (void) raiseAllKeys
+ {
+     with_bql(^{
+-        qkbd_state_lift_all_keys(kbd);
++        /* NULL once cocoa_display_cleanup() has run */
++        if (kbd) {
++            qkbd_state_lift_all_keys(kbd);
++        }
+     });
+ }
+ 
