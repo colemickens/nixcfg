@@ -11,11 +11,7 @@
           signing.key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIK7kPNqHXubFXq4k+15xz9ICn7IBd3Qfz7cawBsRzEO colemickens-sshkey";
           signing.format = "ssh";
           signing.signByDefault = false;
-          signing.signer = (pkgs.writeShellScript "sign-colemickens_gmail" ''
-            #!/usr/bin/env sh
-            export SSH_AUTH_SOCK=/Users/cole/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock
-            exec ${pkgs.openssh}/bin/ssh-keygen "''${@}"
-          '').outPath;
+          signing.signer = "${pkgs.openssh}/bin/ssh-keygen";
 
           settings = {
             user.email = "cole.mickens@gmail.com";

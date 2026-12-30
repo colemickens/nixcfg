@@ -22,14 +22,7 @@
               behavior = "drop";
               backend = "ssh";
               key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIK7kPNqHXubFXq4k+15xz9ICn7IBd3Qfz7cawBsRzEO colemickens-sshkey";
-              backends.ssh.program = (
-                pkgs.writeShellScript "sign-colemickens_gmail" ''
-                  #!/usr/bin/env sh
-                  # TODO: WIP: keepassxc uses macos's default ssh-agent... :/
-                  # export SSH_AUTH_SOCK=/Users/cole/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock
-                  exec ${pkgs.openssh}/bin/ssh-keygen "''${@}"
-                ''
-              );
+              backends.ssh.program = "${pkgs.openssh}/bin/ssh-keygen";
             };
             git = {
               sign-on-push = true; # deprecated in 0.47.1
