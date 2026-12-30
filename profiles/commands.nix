@@ -3,9 +3,7 @@
 let
   nixclean = (
     pkgs.writeShellScriptBin "nixclean" ''
-      nix-env --profile ~/.local/state/nix/profiles/home-manager --delete-generations +1
-      sudo nix-collect-garbage -d
-      sudo nix-collect-garbage
+      exec ${pkgs.nh}/bin/nh clean all --keep 3 --keep-since 14d --ask "$@"
     ''
   );
 in
