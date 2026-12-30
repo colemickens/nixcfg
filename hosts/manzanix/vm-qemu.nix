@@ -130,6 +130,9 @@ in
 }).overrideAttrs
   (old: {
     patches = old.patches ++ [
+      # The VM's disk is a flat VMDK, which QEMU reads and writes one request at
+      # a time without this.
+      ./patches/vm-qemu-vmdk-flat-parallel.patch
       # -display cocoa,gl=es
       (qemuPatch "cocoa-gl" "sha256-lJx+Im18MFetJMEqZ0iDGPWCWzOK7NJOzJH96MUymo0=")
       # Mapping venus' memory into the guest under Hypervisor.framework.

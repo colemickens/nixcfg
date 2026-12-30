@@ -94,6 +94,24 @@ the same commit that resolves it.
   pin, then check the panel in Grafana on zeph. Delete this item once nothing is
   left to undo.
 
+## Drop manzanix's VMDK patch for QEMU
+
+- **Added**: 2026-12-30
+- **Where**: `hosts/manzanix/patches/vm-qemu-vmdk-flat-parallel.patch`, applied
+  in `vm-qemu.nix`. Only `--graphics=zink` uses that QEMU.
+- **Why**: QEMU's VMDK driver handles one request at a time, even for the flat
+  VMDK that `macos-run-as-vm.sh` makes, which needs no locking. No upstream
+  report or fix found as of 2026-12-30.
+- **Undo when** `vmdk_co_preadv()` in nixpkgs-unstable's QEMU no longer holds
+  `s->lock` while it reads a flat extent.
+- **Also check** when `flake.lock` moves QEMU to a new version: the patch must
+  still apply, and flat extents must still have nothing for the lock to protect.
+- **Don't add iothreads** to that disk without more testing. With three of them,
+  killing QEMU sometimes lost the newest synced rename, with or without the
+  patch.
+- **How to undo**: remove the patch and its line in `vm-qemu.nix`, and delete
+  this item.
+
 ## Drop manzanix's virglrenderer pin and QEMU patches
 
 - **Added**: 2026-12-24

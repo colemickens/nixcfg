@@ -1,0 +1,40 @@
+block/vmdk: do I/O to flat extents in parallel
+
+The driver holds its lock for the whole of each read and write, so requests
+run one at a time. The lock protects the tables of sparse extents, which flat
+ones don't have, so release it around their I/O.
+
+--- a/block/vmdk.c
++++ b/block/vmdk.c
+@@ -2029,8 +2029,15 @@
+             qemu_iovec_reset(&local_qiov);
+             qemu_iovec_concat(&local_qiov, qiov, bytes_done, n_bytes);
+ 
++            /* Flat extents have no metadata for the lock to protect. */
++            if (extent->flat) {
++                qemu_co_mutex_unlock(&s->lock);
++            }
+             ret = vmdk_read_extent(extent, cluster_offset, offset_in_cluster,
+                                    &local_qiov, n_bytes);
++            if (extent->flat) {
++                qemu_co_mutex_lock(&s->lock);
++            }
+             if (ret) {
+                 goto fail;
+             }
+@@ -2125,8 +2132,15 @@
+                 return -ENOTSUP;
+             }
+         } else {
++            /* Flat extents have no metadata for the lock to protect. */
++            if (extent->flat) {
++                qemu_co_mutex_unlock(&s->lock);
++            }
+             ret = vmdk_write_extent(extent, cluster_offset, offset_in_cluster,
+                                     qiov, bytes_done, n_bytes, offset);
++            if (extent->flat) {
++                qemu_co_mutex_lock(&s->lock);
++            }
+             if (ret) {
+                 return ret;
+             }
