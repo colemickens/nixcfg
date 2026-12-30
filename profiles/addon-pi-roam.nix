@@ -34,18 +34,9 @@ in
       };
     };
 
-    # Without --bg, the address exists only while this runs. (The NixOS option
-    # services.tailscale.serve needs a tagged host.)
-    systemd.services.pi-roam-tailscale-serve = {
-      description = "Serve Pi Roam on the tailnet";
-      after = [ "tailscaled.service" ];
-      wants = [ "tailscaled.service" ];
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig = {
-        ExecStart = "${tailscale} serve --https=443 http://127.0.0.1:${toString port}";
-        Restart = "always";
-        RestartSec = 5;
-      };
+    nixcfg.tailscaleServe.pi-roam = {
+      port = 443;
+      target = port;
     };
   };
 }

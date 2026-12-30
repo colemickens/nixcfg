@@ -1,10 +1,4 @@
-{
-  pkgs,
-  lib,
-  config,
-  inputs,
-  ...
-}:
+{ pkgs, inputs, ... }:
 
 {
   config = {
@@ -110,18 +104,7 @@
       };
     };
 
-    # CI sends traces to https://<host>.<tailnet>.ts.net:4318. Without --bg, the
-    # address exists only while this runs.
-    systemd.services.otlp-tailscale-serve = {
-      description = "Serve the OpenTelemetry collector on the tailnet";
-      after = [ "tailscaled.service" ];
-      wants = [ "tailscaled.service" ];
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig = {
-        ExecStart = "${lib.getExe config.services.tailscale.package} serve --https=4318 http://127.0.0.1:4318";
-        Restart = "always";
-        RestartSec = 5;
-      };
-    };
+    # CI sends traces here.
+    nixcfg.tailscaleServe.otlp.port = 4318;
   };
 }
