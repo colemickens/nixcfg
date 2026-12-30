@@ -1,0 +1,42 @@
+diff -ru a/linux/src/main.c b/linux/src/main.c
+--- a/linux/src/main.c	2026-12-30 01:35:06
++++ b/linux/src/main.c	2026-12-30 01:35:06
+@@ -47,8 +47,6 @@
+ 
+ static void resolve_default_web_dir(char *out, size_t cap) {
+     const char *candidates[] = {
+-        "web",
+-        "../web",
+         "/usr/share/tailremote/web",
+         "/usr/local/share/tailremote/web",
+     };
+diff -ru a/linux/src/tr_tailscale.c b/linux/src/tr_tailscale.c
+--- a/linux/src/tr_tailscale.c	2026-12-30 01:35:06
++++ b/linux/src/tr_tailscale.c	2026-12-30 01:35:06
+@@ -103,6 +103,8 @@
+     char dir[PATH_MAX];
+     if (!realpath(raw_dir, dir)) return false;
+     for (;;) {
++        /* Group-writable for nixbld, but only the Nix daemon can change it. */
++        if (strcmp(dir, "/nix/store") == 0) return true;
+         struct stat st;
+         if (lstat(dir, &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != 0 || (st.st_mode & 0022) != 0) {
+             return false;
+@@ -121,6 +123,7 @@
+ 
+ static bool resolve_trusted_tailscale_bin(char *out, size_t cap) {
+     static const char *const kCandidates[] = {
++        "/run/current-system/sw/bin/tailscale",
+         "/usr/bin/tailscale",
+         "/usr/local/bin/tailscale",
+         "/bin/tailscale"
+@@ -135,7 +138,8 @@
+         if (st.st_uid != 0 || (st.st_mode & 0022) != 0 || (st.st_mode & 0111) == 0) continue;
+         if (access(resolved, X_OK) != 0) continue;
+         if (!check_trusted_parent_dirs(cand) || !check_trusted_parent_dirs(resolved)) continue;
+-        int n = snprintf(out, cap, "%s", resolved);
++        /* Not resolved: nixpkgs links tailscale to tailscaled, which goes by argv[0]. */
++        int n = snprintf(out, cap, "%s", cand);
+         if (n > 0 && (size_t)n < cap) return true;
+     }
+     return false;
