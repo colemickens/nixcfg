@@ -25,6 +25,7 @@
     ../mixins/mpv.nix
     ../mixins/pipewire.nix
     ../mixins/rexia.nix
+    ../mixins/tailremote.nix
   ];
 
   options.nixcfg.desktop.session = lib.mkOption {
