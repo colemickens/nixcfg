@@ -62,10 +62,10 @@
             legendary-gl
           ]
           ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [
-            (pkgs.callPackage ./longshot-launcher.nix { })
+            (pkgs.callPackage ../pkgs/longshot-launcher { })
           ]
           ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "aarch64-linux") [
-            (pkgs.callPackage ./longshot-builder.nix { })
+            (pkgs.callPackage ../pkgs/longshot-builder { })
           ];
         programs = {
           mangohud = {
