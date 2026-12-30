@@ -20,8 +20,6 @@ in
 
     ../../mixins/syncthing.nix
 
-    # ./restic.nix
-    # ./nginx-vaultwarden.nix
     # ./microvm-raisin-work-ts.nix
     # ./ai-services.nix
 
