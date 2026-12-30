@@ -95,8 +95,17 @@ you copy on the Mac right away, passwords included.
 Sound works with `zink` too, on the Mac's default output. The VM has no
 microphone.
 
-`--help` explains the rest. The script only works on this Mac: it looks for the
-partitions by UUID.
+[vm-usb.nu](hosts/manzanix/vm-usb.nu) passes USB devices through while the VM
+runs. Without an ID, `attach` and `detach` let you pick a device:
+
+```sh
+hosts/manzanix/vm-usb.nu list
+hosts/manzanix/vm-usb.nu attach 1234:5678
+hosts/manzanix/vm-usb.nu detach 1234:5678
+```
+
+`macos-run-as-vm.sh --help` explains the rest. That script only works on this
+Mac: it looks for the partitions by UUID.
 
 ## Where to make changes
 

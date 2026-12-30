@@ -298,12 +298,16 @@ qemu_args=(
   -drive "if=pflash,format=raw,unit=1,file=$fw_vars"
 
   "${display[@]}"
-  -device qemu-xhci
+  # With the default 4 ports, QEMU puts all but one of vm-usb.nu's devices behind
+  # a slow USB 1.1 hub.
+  -device qemu-xhci,p2=15,p3=15
   -device usb-kbd
   -device usb-tablet
   -nic user,model=virtio-net-pci
   -device virtio-rng-pci
   -serial mon:stdio
+  # For vm-usb.nu. Only root can connect, as QEMU runs as root.
+  -qmp "unix:$STATE_DIR/qmp.sock,server=on,wait=off"
 
   # Without cache=none, QEMU doesn't align I/O to the raw devices' 4096-byte
   # blocks, and macOS rejects anything smaller, such as the firmware's reads.
