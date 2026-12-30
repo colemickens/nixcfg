@@ -153,6 +153,7 @@ rec {
         open-sans
         nebula-sans
         departure-mono
+        ibm-plex # gpui's default font; without it gpui-shell has no bold
         lexend
         maple-mono.truetype-autohint
         iosevka-bin
