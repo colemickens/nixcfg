@@ -7,7 +7,7 @@ the same commit that resolves it.
 ## Unpin `longshot-builder` from PR #2692
 
 - **Added**: 2026-12-29
-- **Where**: `profiles/longshot-builder.nix`, pinned to commit
+- **Where**: `pkgs/longshot-builder/default.nix`, pinned to commit
   `8bd637aeeede289903018cc6b54e05fba4a98e57` from
   https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/2692
   (`builder/aarch64-linux`), used on `aarch64-linux` via
@@ -17,7 +17,7 @@ the same commit that resolves it.
   (Apple M5, 16 KB pages, Borealis).
 - **Undo when** PR #2692 is merged into `MagicBeanDev/Longshot`'s `main` (or
   upstream ships native `aarch64-linux` releases).
-- **How to undo**: update `profiles/longshot-builder.nix` to a tagged release
+- **How to undo**: update `pkgs/longshot-builder/default.nix` to a tagged release
   on `main` (or switch `profiles/addon-gaming.nix` to an official `aarch64`
   launcher release if one exists), and delete this item.
 
