@@ -1,6 +1,7 @@
 # Web UIs to try out against the traces in VictoriaTraces (addon-aidev). None of
-# them need a login. Like the Victoria UIs, only tailscale0 can reach them.
-{ pkgs, ... }:
+# them need a login. They listen on localhost, and tailscale serve puts them at
+# https://<host>.<tailnet>.ts.net:<port>.
+{ lib, pkgs, ... }:
 
 let
   victoriaMetrics = "http://127.0.0.1:8428";
@@ -9,7 +10,6 @@ let
 
   ports = {
     grafana = 3000;
-    grafanaInternal = 3002;
     jaeger = 16686;
   };
 
@@ -44,20 +44,21 @@ in
       settings = {
         server = {
           http_addr = "127.0.0.1";
-          http_port = ports.grafanaInternal;
+          http_port = ports.grafana;
         };
         security = {
           # only encrypts data source credentials, and there are none
           secret_key = "unused";
           disable_initial_admin_creation = true;
         };
-        # Explore needs an editor, and anonymous users can only be viewers, so
-        # nginx signs everyone in as the same user.
+        # tailscale serve names the visitor in this header, and removes any that
+        # they send themselves. Tagged devices have no user, so can't sign in.
         "auth.proxy" = {
           enabled = true;
-          header_name = "X-WEBAUTH-USER";
+          header_name = "Tailscale-User-Login";
           whitelist = "127.0.0.1";
         };
+        # Explore needs an editor
         users.auto_assign_org_role = "Editor";
         auth.disable_login_form = true;
         analytics.reporting_enabled = false;
@@ -108,46 +109,27 @@ in
       };
     };
 
+    # Jaeger's UI on its own, with VictoriaTraces answering its queries. It needs
+    # nginx for the fallback to index.html, which tailscale serve does not have.
     services.nginx = {
       enable = true;
       recommendedGzipSettings = true;
       recommendedOptimisation = true;
       recommendedProxySettings = true;
-    };
 
-    services.nginx.virtualHosts."grafana" = {
-      listen =
-        map
-          (addr: {
-            inherit addr;
-            port = ports.grafana;
-          })
-          [
-            "0.0.0.0"
-            "[::]"
-          ];
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:${toString ports.grafanaInternal}";
-        proxyWebsockets = true;
-        extraConfig = "proxy_set_header X-WEBAUTH-USER tailnet;";
+      virtualHosts."jaeger-ui" = {
+        listen = [
+          {
+            addr = "127.0.0.1";
+            port = ports.jaeger;
+          }
+        ];
+        root = "${jaegerUi}/jaeger-ui/build";
+        locations."/".tryFiles = "$uri /index.html";
+        locations."/api/".proxyPass = "${victoriaTraces}/select/jaeger/api/";
       };
     };
 
-    # Jaeger's UI on its own, with VictoriaTraces answering its queries.
-    services.nginx.virtualHosts."jaeger-ui" = {
-      listen =
-        map
-          (addr: {
-            inherit addr;
-            port = ports.jaeger;
-          })
-          [
-            "0.0.0.0"
-            "[::]"
-          ];
-      root = "${jaegerUi}/jaeger-ui/build";
-      locations."/".tryFiles = "$uri /index.html";
-      locations."/api/".proxyPass = "${victoriaTraces}/select/jaeger/api/";
-    };
+    nixcfg.tailscaleServe = lib.mapAttrs (_: port: { inherit port; }) ports;
   };
 }

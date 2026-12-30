@@ -56,8 +56,8 @@ Issues are at https://github.com/VictoriaMetrics/VictoriaTraces/issues
 
 - Deployed from nixcfg `main` (`fd2a29ef`). The collector, Grafana and Jaeger UI
   now run as normal services, and CI traces are being stored.
-- Grafana: http://zeph:3000 (the dashboard is "Nix build farm")
-- Jaeger UI: http://zeph:16686
+- Grafana: https://zeph.skunk-cloud.ts.net:3000 (the dashboard is "Nix build farm")
+- Jaeger UI: https://zeph.skunk-cloud.ts.net:16686
 - VictoriaTraces: http://zeph:10428/select/vmui/
 - To stop storing traces: `sudo systemctl stop opentelemetry-collector`. CI then
   gets a 502, warns, and carries on. A reboot or a deploy starts it again.
