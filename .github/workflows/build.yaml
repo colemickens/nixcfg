@@ -40,7 +40,7 @@ jobs:
       with:
         extra-conf: |
           otlp = true
-          otlp-endpoint = https://otlp.mickens.us
+          otlp-endpoint = https://zeph.skunk-cloud.ts.net:4318
           extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= symbolics.cachix.org-1:Wdgpxequ4fzP4FAckIf4MqMG9OpNxWz6CttNwiGf4AI= ci.chakany.systems-1:ddcAi38+Jg66LGr9n74yz4Qb5iBTRdBxMWk6exKKJyc= rex-rune.cachix.org-1:a4YAUumUdnqntmKL5x1x7tg5v6JQ7Th2S8oBIZlO71E= snowstead-1-189-01a29cc9-9b94-7159-a6fb-5da51f637d88:jnFq/VmcVbV+rigVh/kJF512EIuFDtGVLwM9pPwzLUI=
           extra-substituters = https://edge.cache.flakehub.com?priority=10 https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache https://rex-rune.cachix.org https://hackr.snowstead.com/rexia
           extra-trusted-substituters = https://cache.numtide.com https://symbolics.cachix.org https://ci.chakany.systems/projects/autolith/nix-cache https://rex-rune.cachix.org https://hackr.snowstead.com/rexia

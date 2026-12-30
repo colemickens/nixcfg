@@ -6,9 +6,6 @@
   ...
 }:
 
-let
-  hostname = "mickens.us";
-in
 {
   config = {
     home-manager.users.cole =
@@ -113,76 +110,17 @@ in
       };
     };
 
-    sops.secrets."cloudflare_apitoken" = {
-      owner = "nginx";
-      group = "nginx";
-      sopsFile = ../secrets/encrypted/cloudflare_apitoken;
-      format = "binary";
-    };
-
-    networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
-      443
-    ];
-
-    services.nginx = {
-      enable = true;
-      recommendedGzipSettings = true;
-      recommendedOptimisation = true;
-      recommendedProxySettings = true;
-      recommendedTlsSettings = true;
-
-      virtualHosts."otlp.${hostname}" = {
-        listen = [
-          {
-            port = 443;
-            addr = "0.0.0.0";
-            ssl = true;
-          }
-          {
-            port = 443;
-            addr = "[::]";
-            ssl = true;
-          }
-        ];
-
-        addSSL = true;
-        useACMEHost = hostname;
-        http2 = true;
-
-        locations = {
-          # OTLP/HTTP (/v1/metrics, /v1/logs, /v1/traces)
-          "/" = {
-            proxyPass = "http://127.0.0.1:4318/";
-          };
-          # OTLP/gRPC (/opentelemetry.proto.collector.*)
-          "/opentelemetry.proto.collector." = {
-            extraConfig = ''
-              grpc_pass grpc://127.0.0.1:4317;
-            '';
-          };
-        };
-      };
-    };
-
-    security.acme = {
-      acceptTerms = true;
-      defaults = {
-        email = "cole.mickens@gmail.com";
-        dnsProvider = "cloudflare";
-        credentialFiles =
-          let
-            s = config.sops.secrets;
-          in
-          {
-            CLOUDFLARE_DNS_API_TOKEN_FILE = s.cloudflare_apitoken.path;
-            CLOUDFLARE_EMAIL_FILE = pkgs.writeText "cloudflare_email" "cole.mickens@gmail.com";
-          };
-        dnsResolver = "1.1.1.1:53";
-      };
-      certs."${hostname}" = {
-        domain = hostname;
-        extraDomainNames = [ "*.${hostname}" ];
-        group = "nginx";
+    # CI sends traces to https://<host>.<tailnet>.ts.net:4318. Without --bg, the
+    # address exists only while this runs.
+    systemd.services.otlp-tailscale-serve = {
+      description = "Serve the OpenTelemetry collector on the tailnet";
+      after = [ "tailscaled.service" ];
+      wants = [ "tailscaled.service" ];
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        ExecStart = "${lib.getExe config.services.tailscale.package} serve --https=4318 http://127.0.0.1:4318";
+        Restart = "always";
+        RestartSec = 5;
       };
     };
   };

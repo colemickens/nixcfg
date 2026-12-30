@@ -108,6 +108,13 @@ in
       };
     };
 
+    services.nginx = {
+      enable = true;
+      recommendedGzipSettings = true;
+      recommendedOptimisation = true;
+      recommendedProxySettings = true;
+    };
+
     services.nginx.virtualHosts."grafana" = {
       listen =
         map
