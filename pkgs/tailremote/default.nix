@@ -67,6 +67,10 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail /usr/share/tailremote "$out/share/tailremote"
     substituteInPlace linux/packaging/tailremote-host.service linux/packaging/tailremote.desktop \
       --replace-fail /usr/bin/tailremote "$out/bin/tailremote"
+
+    # It wants a directory that root or the user owns. In the sandbox /tmp is
+    # neither, so use one that the test creates.
+    substituteInPlace linux/tests/test_wol.c --replace-fail '"/tmp/' '"/tmp/tailremote-test/'
   '';
 
   cmakeDir = "../linux";
@@ -105,6 +109,7 @@ stdenv.mkDerivation (finalAttrs: {
   ];
   preCheck = ''
     export LD_LIBRARY_PATH=${runtimeLibs}
+    export HOME=$(mktemp -d)
   '';
 
   # These need things that the build sandbox lacks: /usr/bin, multicast, or
