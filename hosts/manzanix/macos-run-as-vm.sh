@@ -67,7 +67,7 @@
 #               generations whose initrd lacks virtio_gpu (the screen goes dark
 #               at boot and hides the LUKS prompt).
 #
-# Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
+# Environment: AURORA_VM_MEM (default 16G), AURORA_VM_CPUS (default 8),
 #              AURORA_VM_BALLOON=0 (zink only: stop the guest from giving free
 #              memory back to macOS),
 #              QEMU (path to a qemu-system-aarch64; the default is built from
@@ -95,8 +95,8 @@ TYPE_RESERVED="8DA63339-0007-60C0-C436-083AC8230908" # Linux reserved
 TYPE_ESP="C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
 TYPE_LINUX="0FC63DAF-8483-4772-8E79-3D69D8477DE4"
 
-MEM="${AURORA_VM_MEM:-8G}"
-CPUS="${AURORA_VM_CPUS:-4}"
+MEM="${AURORA_VM_MEM:-16G}"
+CPUS="${AURORA_VM_CPUS:-8}"
 BALLOON="${AURORA_VM_BALLOON:-1}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/manzanix-vm"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
