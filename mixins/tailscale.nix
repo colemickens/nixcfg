@@ -1,7 +1,37 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   serve = config.nixcfg.tailscaleServe;
+
+  # `tailscale serve` gives up with "etag mismatch" when another one changes the
+  # config at the same moment, as these units do when they start together. Every
+  # error exits with 1, so go by the message, and pass on any other result.
+  # Drop this once it retries by itself:
+  # https://github.com/tailscale/tailscale/issues/18742
+  serveScript =
+    name: s:
+    pkgs.writeShellScript "${name}-tailscale-serve" ''
+      PATH=${
+        lib.makeBinPath [
+          config.services.tailscale.package
+          pkgs.coreutils
+          pkgs.gnugrep
+        ]
+      }
+      for _ in {1..10}; do
+        tailscale serve --https=${toString s.port} http://127.0.0.1:${toString s.target} 2>&1 \
+          | tee >(cat >&2) | grep -F "etag mismatch" >/dev/null
+        rc=("''${PIPESTATUS[@]}")
+        (( rc[2] == 0 )) || exit "''${rc[0]}"
+        sleep "0.$((RANDOM % 9 + 1))"
+      done
+      exit 1
+    '';
 in
 {
   options.nixcfg.tailscaleServe = lib.mkOption {
@@ -48,7 +78,7 @@ in
         wants = [ "tailscaled.service" ];
         wantedBy = [ "multi-user.target" ];
         serviceConfig = {
-          ExecStart = "${lib.getExe config.services.tailscale.package} serve --https=${toString s.port} http://127.0.0.1:${toString s.target}";
+          ExecStart = serveScript name s;
           Restart = "always";
           RestartSec = 5;
         };
