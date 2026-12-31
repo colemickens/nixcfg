@@ -1,0 +1,272 @@
+hvf: give discarded guest memory back to macOS
+
+The balloon device discards guest memory with madvise(MADV_DONTNEED), which
+frees nothing on macOS. Under HVF, replace the memory with a new mapping and map
+that into the guest instead. This makes free page reporting work:
+-device virtio-balloon-pci,free-page-reporting=on.
+
+A vCPU can read a range while it is unmapped. Retry such reads, as is already
+done for writes, instead of emulating them as device reads.
+
+--- a/accel/hvf/hvf-all.c
++++ b/accel/hvf/hvf-all.c
+@@ -10,6 +10,8 @@
+ 
+ #include "qemu/osdep.h"
+ #include "qemu/error-report.h"
++#include "qemu/main-loop.h"
++#include "qemu/rcu.h"
+ #include "qapi/error.h"
+ #include "qapi/qapi-visit-common.h"
+ #include "accel/accel-ops.h"
+@@ -18,6 +20,7 @@
+ #include "system/memory.h"
+ #include "system/hvf.h"
+ #include "system/hvf_int.h"
++#include "system/ramblock.h"
+ #include "hw/core/cpu.h"
+ #include "hw/core/boards.h"
+ #include "trace.h"
+@@ -133,8 +136,161 @@
+                      flags & HV_MEMORY_EXEC ?  'X' : '-');
+     ret = hv_vm_map(mem, gpa, size, flags);
+     assert_hvf_ok(ret);
++}
++
++typedef struct HVFMapsRam {
++    hwaddr gpa;
++    bool mapped;
++} HVFMapsRam;
++
++static bool hvf_maps_ram_cb(Int128 start, Int128 len, const MemoryRegion *mr,
++                            hwaddr offset_in_region, void *opaque)
++{
++    HVFMapsRam *d = opaque;
++    uint64_t page_size = qemu_real_host_page_size();
++    uint64_t from = int128_get64(start);
++
++    if (d->gpa < from || int128_ge(int128_make64(d->gpa - from), len)) {
++        return false;
++    }
++    /* The same conditions as in hvf_set_phys_mem() */
++    d->mapped = memory_region_is_ram((MemoryRegion *)mr) &&
++                QEMU_IS_ALIGNED(from, page_size) &&
++                QEMU_IS_ALIGNED(int128_get64(len), page_size);
++    return true;
++}
++
++bool hvf_maps_ram(hwaddr gpa)
++{
++    hwaddr xlat;
++    HVFMapsRam d = { .gpa = gpa };
++
++    RCU_READ_LOCK_GUARD();
++    /* Reads of devices are frequent, so rule them out first. */
++    if (!memory_region_is_ram(address_space_translate(&address_space_memory,
++                                                      gpa, &xlat, NULL, false,
++                                                      MEMTXATTRS_UNSPECIFIED))) {
++        return false;
++    }
++    flatview_for_each_range(address_space_to_flatview(&address_space_memory),
++                            hvf_maps_ram_cb, &d);
++    return d.mapped;
++}
++
++typedef struct HVFDiscard {
++    RAMBlock *rb;
++    uint64_t start;     /* offsets in rb */
++    uint64_t end;
++    GArray *slots;      /* of HVFDiscardSlot */
++    bool logging;
++} HVFDiscard;
++
++typedef struct HVFDiscardSlot {
++    void *mem;
++    hwaddr gpa;
++    size_t size;
++    hv_memory_flags_t flags;
++} HVFDiscardSlot;
++
++/* Collect the parts of a range that hvf_set_phys_mem() mapped into the guest. */
++static bool hvf_discard_find(Int128 start, Int128 len, const MemoryRegion *mr,
++                             hwaddr offset_in_region, void *opaque)
++{
++    HVFDiscard *d = opaque;
++    uint64_t page_size = qemu_real_host_page_size();
++    uint64_t gpa = int128_get64(start);
++    uint64_t from, to;
++    HVFDiscardSlot slot;
++
++    if (mr->ram_block != d->rb) {
++        return false;
++    }
++
++    from = MAX(d->start, offset_in_region);
++    to = MIN(d->end, offset_in_region + int128_get64(len));
++    if (from >= to) {
++        return false;
++    }
++
++    if (!QEMU_IS_ALIGNED(gpa, page_size) ||
++        !QEMU_IS_ALIGNED(int128_get64(len), page_size)) {
++        /* hvf_set_phys_mem() does not map these */
++        return false;
++    }
++
++    if (memory_region_get_dirty_log_mask((MemoryRegion *)mr)) {
++        d->logging = true;
++        return true;
++    }
++
++    slot.mem = d->rb->host + from;
++    slot.gpa = gpa + (from - offset_in_region);
++    slot.size = to - from;
++    slot.flags = HV_MEMORY_READ | HV_MEMORY_EXEC |
++                 (mr->readonly || mr->rom_device ? 0 : HV_MEMORY_WRITE);
++    g_array_append_val(d->slots, slot);
++    return false;
+ }
+ 
++/*
++ * macOS's MADV_DONTNEED does not free memory. MADV_FREE_REUSABLE only does for
++ * some sizes while the memory is mapped into the guest, and macOS keeps
++ * counting it as free once the guest uses it again. New memory at the same
++ * address has neither problem, but Hypervisor.framework only picks it up when
++ * the range is mapped again.
++ *
++ * A vCPU that touches the range meanwhile exits and tries again, see
++ * hvf_handle_exception(). That can happen even though the range is free: Linux's
++ * load_unaligned_zeropad() reads past the end of the page before it.
++ */
++int hvf_discard_ram(RAMBlock *rb, uint64_t offset, size_t length)
++{
++    g_autoptr(GArray) slots = g_array_new(false, false, sizeof(HVFDiscardSlot));
++    HVFDiscard d = {
++        .rb = rb,
++        .start = offset,
++        .end = offset + length,
++        .slots = slots,
++    };
++    void *host = rb->host + offset;
++    void *new;
++    int ret = 0;
++
++    /* Keeps the memory map, and so the slots, from changing. */
++    g_assert(bql_locked());
++
++    WITH_RCU_READ_LOCK_GUARD() {
++        flatview_for_each_range(address_space_to_flatview(&address_space_memory),
++                                hvf_discard_find, &d);
++    }
++    if (d.logging) {
++        /* Mapping the range again would undo the write protection. */
++        return -EBUSY;
++    }
++
++    for (guint i = 0; i < slots->len; i++) {
++        HVFDiscardSlot *slot = &g_array_index(slots, HVFDiscardSlot, i);
++
++        trace_hvf_vm_unmap(slot->gpa, slot->size);
++        assert_hvf_ok(hv_vm_unmap(slot->gpa, slot->size));
++    }
++
++    new = mmap(host, length, PROT_READ | PROT_WRITE,
++               MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
++    if (new == MAP_FAILED) {
++        ret = -errno;
++    }
++
++    for (guint i = 0; i < slots->len; i++) {
++        HVFDiscardSlot *slot = &g_array_index(slots, HVFDiscardSlot, i);
++
++        trace_hvf_vm_map(slot->gpa, slot->size, slot->mem, slot->flags,
++                         'R', slot->flags & HV_MEMORY_WRITE ? 'W' : '-', 'X');
++        assert_hvf_ok(hv_vm_map(slot->mem, slot->gpa, slot->size, slot->flags));
++    }
++    return ret;
++}
++
+ static void hvf_log_start(MemoryListener *listener,
+                           MemoryRegionSection *section, int old, int new)
+ {
+--- a/accel/stubs/hvf-stub.c
++++ b/accel/stubs/hvf-stub.c
+@@ -22,3 +22,8 @@
+      * As such, do nothing here instead of marking as unreachable.
+      */
+ }
++
++int hvf_discard_ram(RAMBlock *rb, uint64_t offset, size_t length)
++{
++    g_assert_not_reached();
++}
+--- a/include/system/hvf.h
++++ b/include/system/hvf.h
+@@ -38,6 +38,15 @@
+ 
+ void hvf_nested_virt_enable(bool nested_virt);
+ 
++/*
++ * Give the host memory behind part of a RAMBlock back to macOS. The guest sees
++ * zeroes there afterwards. Call with the BQL held. The range must be aligned to
++ * host pages, and the block must be private anonymous memory.
++ *
++ * Returns 0, or a negative errno with the range's contents left alone.
++ */
++int hvf_discard_ram(RAMBlock *rb, uint64_t offset, size_t length);
++
+ #define TYPE_HVF_ACCEL ACCEL_CLASS_NAME("hvf")
+ 
+ typedef struct HVFState HVFState;
+--- a/include/system/hvf_int.h
++++ b/include/system/hvf_int.h
+@@ -53,6 +53,9 @@
+ #endif
+ };
+ 
++/* Whether a guest physical address is RAM that HVF maps into the guest. */
++bool hvf_maps_ram(hwaddr gpa);
++
+ void assert_hvf_ok_impl(hv_return_t ret, const char *file, unsigned int line,
+                         const char *exp);
+ #define assert_hvf_ok(EX) assert_hvf_ok_impl((EX), __FILE__, __LINE__, #EX)
+--- a/system/physmem.c
++++ b/system/physmem.c
+@@ -41,6 +41,7 @@
+ #include "hw/core/boards.h"
+ #include "system/xen.h"
+ #include "system/kvm.h"
++#include "system/hvf.h"
+ #include "system/tcg.h"
+ #include "system/qtest.h"
+ #include "system/physmem.h"
+@@ -4179,7 +4180,11 @@
+              * fallocate'd away).
+              */
+ #if defined(CONFIG_MADVISE)
+-            if (qemu_ram_is_shared(rb) && rb->fd < 0) {
++            if (hvf_enabled() && !qemu_ram_is_shared(rb) && rb->fd < 0 &&
++                !(rb->flags & RAM_PREALLOC)) {
++                ret = hvf_discard_ram(rb, offset, length);
++                errno = -ret;
++            } else if (qemu_ram_is_shared(rb) && rb->fd < 0) {
+                 ret = madvise(host_startaddr, length, QEMU_MADV_REMOVE);
+             } else {
+                 ret = madvise(host_startaddr, length, QEMU_MADV_DONTNEED);
+--- a/target/arm/hvf/hvf.c
++++ b/target/arm/hvf/hvf.c
+@@ -2432,6 +2432,14 @@
+                 /* Retry with page writes enabled. */
+                 break;
+             }
++        } else if (hvf_maps_ram(ipa)) {
++            /*
++             * The read hit a range while hvf_discard_ram() had it unmapped. It
++             * is mapped again by now, as both hold the BQL. Don't emulate the
++             * read: it may have started in the page before, and ipa is only
++             * where it faulted.
++             */
++            break;
+         }
+ 
+         /*

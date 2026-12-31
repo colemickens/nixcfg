@@ -153,5 +153,8 @@ in
       ./patches/vm-qemu-touchpad.patch
       # Sound stopping for good after a stream is restarted at a bad moment.
       ./patches/vm-qemu-virtio-snd-release.patch
+      # Giving the guest's free memory back to macOS, with -device
+      # virtio-balloon-pci,free-page-reporting=on.
+      ./patches/vm-qemu-hvf-discard-ram.patch
     ];
   })

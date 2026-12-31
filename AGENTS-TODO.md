@@ -125,6 +125,22 @@ the same commit that resolves it.
 - **How to undo**: remove the patch and its line in `vm-qemu.nix`, and delete
   this item.
 
+## Drop manzanix's patch for giving VM memory back to macOS
+
+- **Added**: 2026-12-31
+- **Where**: `hosts/manzanix/patches/vm-qemu-hvf-discard-ram.patch`, applied in
+  `vm-qemu.nix`. Only the balloon device in `macos-run-as-vm.sh` uses it, which
+  `AURORA_VM_BALLOON=0` leaves out.
+- **Why**: QEMU discards guest memory with `madvise(MADV_DONTNEED)`, which frees
+  nothing on macOS. Not reported by us.
+- **Undo when** nixpkgs-unstable's QEMU frees discarded guest memory on macOS.
+- **Also check** when `flake.lock` moves QEMU to a new version: the patch must
+  still apply, and `hvf_set_phys_mem()` must still map memory the same way, as
+  the patch maps parts of it again. A mistake there can corrupt the guest's
+  memory, and so its real disk: test with a disposable guest first.
+- **How to undo**: remove the patch and its line in `vm-qemu.nix`, and delete
+  this item.
+
 ## Drop manzanix's virglrenderer pin and QEMU patches
 
 - **Added**: 2026-12-24

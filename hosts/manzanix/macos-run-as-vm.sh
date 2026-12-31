@@ -68,6 +68,8 @@
 #               at boot and hides the LUKS prompt).
 #
 # Environment: AURORA_VM_MEM (default 8G), AURORA_VM_CPUS (default 4),
+#              AURORA_VM_BALLOON=0 (zink only: stop the guest from giving free
+#              memory back to macOS),
 #              QEMU (path to a qemu-system-aarch64; the default is built from
 #              this flake's nixpkgs-unstable)
 
@@ -95,6 +97,7 @@ TYPE_LINUX="0FC63DAF-8483-4772-8E79-3D69D8477DE4"
 
 MEM="${AURORA_VM_MEM:-8G}"
 CPUS="${AURORA_VM_CPUS:-4}"
+BALLOON="${AURORA_VM_BALLOON:-1}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/manzanix-vm"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
@@ -316,6 +319,9 @@ elif [[ $graphics == zink ]]; then
   # which can put Bluetooth headsets into call mode, and it plays at the wrong
   # speed if the device doesn't take that format.
   display+=(-audiodev sdl,id=audio -device virtio-sound-pci,audiodev=audio,streams=1)
+  # Needs vm-qemu-hvf-discard-ram.patch: with plain QEMU this frees nothing, and
+  # macOS counts even more memory as used.
+  [[ $BALLOON == 1 ]] && display+=(-device virtio-balloon-pci,free-page-reporting=on)
 else
   display=(-device virtio-gpu-pci -display cocoa)
 fi
