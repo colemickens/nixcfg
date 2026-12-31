@@ -42,10 +42,8 @@
           server = {
             enable = true;
             extraArgs = [
-              "--host"
-              "::"
-              "--port"
-              "3773"
+              "--tailscale-serve"
+              "--tailscale-serve-port=3774"
             ];
           };
         };
