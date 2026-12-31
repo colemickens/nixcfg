@@ -230,7 +230,29 @@
             # does not depend on the servers they come from. CI only uploads build
             # outputs and what they refer to, and fetching an input is not a build.
             # The paths are the same on every system, so one system is enough.
-            flake-input-sources = pkgs.${system}.linkFarm "flake-input-sources" (removeAttrs inputs [ "self" ]);
+            # Includes inputs of inputs, except for the few huge ones.
+            flake-input-sources =
+              let
+                children =
+                  prefix: inputs:
+                  lib.mapAttrsToList (name: input: {
+                    name = "${prefix}${name}";
+                    # not outPath, which lazy trees make different for each input
+                    key = input.narHash;
+                    inherit input;
+                  }) (removeAttrs inputs [ "self" ]);
+                all = builtins.genericClosure {
+                  startSet = children "" inputs;
+                  operator = i: children "${i.name}." (i.input.inputs or { });
+                };
+                isHuge = i: builtins.match ".*\\.(nixpkgs.*|puredarwin)" i.name != null;
+              in
+              pkgs.${system}.linkFarm "flake-input-sources" (
+                map (i: {
+                  inherit (i) name;
+                  path = i.input;
+                }) (lib.filter (i: !isHuge i) all)
+              );
           }
         );
       };
