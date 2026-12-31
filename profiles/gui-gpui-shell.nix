@@ -43,8 +43,12 @@ in
         position = "top"
         start = ["Workspaces", "SysInfo", "ActiveWindow"]
         center = []
-        end = ["Systray", "Mpris", "Notifications", "KeyboardLayout", "Clock", "Settings"]
+        end = ["Systray", "Mpris", "Notifications", "KeyboardLayout", "ColorScheme", "Clock", "Settings"]
         style = "attached"
+
+        [theme]
+        default_dark = "${pkgs.base16-schemes}/share/themes/catppuccin-macchiato.yaml"
+        default_light = "${pkgs.base16-schemes}/share/themes/catppuccin-latte.yaml"
 
         [launcher]
         width = 600.0
