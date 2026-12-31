@@ -18,6 +18,8 @@
     ../../profiles/addon-devtools.nix
     ../../profiles/addon-gaming.nix
 
+    ../../mixins/syncthing.nix
+
     inputs.determinate.nixosModules.default
 
     ./unfree.nix
