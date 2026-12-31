@@ -1,4 +1,4 @@
-# Web UIs to try out against the traces in VictoriaTraces (addon-aidev). None of
+# Web UIs to try out against the traces in VictoriaTraces (services/otlp.nix). None of
 # them need a login. They listen on localhost, and tailscale serve puts them at
 # https://<host>.<tailnet>.ts.net:<port>.
 { lib, pkgs, ... }:

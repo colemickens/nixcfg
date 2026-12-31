@@ -19,7 +19,6 @@ in
 
     ../../profiles/gui.nix
 
-    ../../profiles/addon-aidev.nix
     # ../../profiles/addon-asus.nix
     ../../profiles/addon-aitools.nix
     ../../profiles/addon-devtools.nix
@@ -27,6 +26,8 @@ in
     ../../profiles/addon-laptop.nix
     ../../profiles/addon-pi-roam.nix
     ../../profiles/addon-trace-uis.nix
+
+    ../../services/otlp.nix
 
     ../../mixins/gfx-radeonsi.nix
 

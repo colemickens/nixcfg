@@ -1,25 +1,7 @@
-{ pkgs, inputs, ... }:
+{ pkgs, ... }:
 
 {
   config = {
-    home-manager.users.cole =
-      { pkgs, ... }:
-      {
-        programs.t3code = {
-          enable = true;
-          package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code;
-          server = {
-            enable = true;
-            extraArgs = [
-              "--host"
-              "::"
-              "--port"
-              "3773"
-            ];
-          };
-        };
-      };
-
     # The web UIs are served on every interface, but the firewall only lets
     # tailscale0 reach them. -enableTCP6 makes them listen on IPv6 as well.
     services.victoriametrics = {
