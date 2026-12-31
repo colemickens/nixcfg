@@ -148,6 +148,18 @@
       fsType = "vfat";
     };
 
+    # Without swap, running out of memory makes the kernel drop and re-read the
+    # code of running programs, and everything stalls. zswap is compressed RAM in
+    # front of the swap file, so cold pages can leave RAM altogether.
+    # btrfs can't snapshot the root subvolume while the file is in use.
+    boot.zswap.enable = true;
+    swapDevices = [
+      {
+        device = "/var/lib/swapfile";
+        size = 16 * 1024; # MiB
+      }
+    ];
+
     networking.hostName = "manzanix";
     aurora.firstboot.passwordHooks = false;
   };
