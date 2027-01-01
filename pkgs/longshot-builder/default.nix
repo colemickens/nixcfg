@@ -1,7 +1,7 @@
 {
   lib,
   rustPlatform,
-  fetchgit,
+  fetchFromGitHub,
   makeWrapper,
   pkg-config,
   clang,
@@ -24,28 +24,22 @@
 }:
 
 let
-  rev = "8bd637aeeede289903018cc6b54e05fba4a98e57";
+  rev = "306d96490634f046483be10c84a27006bb7c1aef";
 in
 rustPlatform.buildRustPackage {
   pname = "longshot-builder";
-  version = "0-unstable-2026-12-03";
+  version = "0-unstable-2027-01-01";
 
-  # Pinned to PR #2692 (native AArch64 Linux / Apple M5 / 16 KB pages / Borealis), see AGENTS-TODO.md
-  src = fetchgit {
-    url = "https://git.magicbean.dev/MagicBeanDev/Longshot.git";
+  # colemickens/arm64-upstream-rebase: PR #2692 (native AArch64 Linux / Apple M5 /
+  # 16 KB pages / Borealis) rebased on main, with build fixes. See AGENTS-TODO.md
+  src = fetchFromGitHub {
+    owner = "colemickens";
+    repo = "Longshot";
     inherit rev;
-    fetchSubmodules = false;
-    hash = "sha256-hCeUKqC0PThpAwF9kfUnTypfx6rxmWC1cGy9MMWqJak=";
+    hash = "sha256-R61eIJaOVr6ULgF4AUgThyLtdXNdsTCFS8+NdSMK2fo=";
   };
 
-  cargoHash = "sha256-23ptgv4tlpYYnHmPWES4ZG4QILDFR5OMySRN+KpWRDY=";
-
-  # fs::copy keeps the Nix store's read-only mode, and cargo then cannot write
-  # the copied Cargo.lock. Fixed in later versions of the PR.
-  postPatch = ''
-    substituteInPlace builder/crates/build-compile/src/rust_store.rs \
-      --replace-fail 'fs::copy(f, &tmp).at(f)?;' 'fs::write(&tmp, fs::read(f).at(f)?).at(&tmp)?;'
-  '';
+  cargoHash = "sha256-guwaVQGwufDrFtvHRMWEgeRMyGVnzcJSfJyGB4ZiHvQ=";
 
   cargoBuildFlags = [
     "-p"

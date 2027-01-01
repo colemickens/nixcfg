@@ -4,28 +4,24 @@ Reminders for coding agents working in this repo. Check whether an item can be
 resolved when you touch related code or update `flake.lock`. Delete the item in
 the same commit that resolves it.
 
-## Unpin `longshot-builder` from PR #2692
+## Unpin `longshot-builder` from our rebase of PR #2692
 
 - **Added**: 2026-12-29
-- **Where**: `pkgs/longshot-builder/default.nix`, pinned to commit
-  `8bd637aeeede289903018cc6b54e05fba4a98e57` from
-  https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/2692
-  (`builder/aarch64-linux`), used on `aarch64-linux` via
+- **Where**: `pkgs/longshot-builder/default.nix`, pinned to a commit on the
+  `colemickens/arm64-upstream-rebase` branch of
+  https://github.com/colemickens/Longshot, used on `aarch64-linux` via
   `profiles/addon-gaming.nix`.
 - **Why**: upstream Longshot `main` and `LongshotLauncher` releases only
-  support `x86_64` on Linux; PR #2692 adds native AArch64 Linux support
-  (Apple M5, 16 KB pages, Borealis).
+  support `x86_64` on Linux.
+  https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/2692 adds native AArch64
+  Linux support (Apple M5, 16 KB pages, Borealis), but its head on 2026-12-31,
+  `4858dbbb1e750e08afca09f922cd66d4669a2c56`, does not compile on `aarch64`.
+  Our branch is that commit rebased on `main`, with build and test fixes.
 - **Undo when** PR #2692 is merged into `MagicBeanDev/Longshot`'s `main` (or
   upstream ships native `aarch64-linux` releases).
-- **Do not bump to** `4858dbbb1e750e08afca09f922cd66d4669a2c56`, the PR's head
-  on 2026-12-31: it does not compile on `aarch64` (an undeclared `p` in
-  `gpu/vk/vk_draw.cpp`, and the x86-only `LONGSHOT_PAUSE` in
-  `gpu/vk/vk_memory.cpp`). The pinned commit was force-pushed away, so the
-  server may delete it.
 - **How to undo**: update `pkgs/longshot-builder/default.nix` to a tagged release
   on `main` (or switch `profiles/addon-gaming.nix` to an official `aarch64`
-  launcher release if one exists), drop its `postPatch`, which later versions of
-  the PR do not need, and delete this item.
+  launcher release if one exists), and delete this item.
 
 ## Unpin `nh`
 
