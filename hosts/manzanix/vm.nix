@@ -9,6 +9,12 @@
 }:
 
 let
+  # Menu title -> desktop session.
+  vmSessions = {
+    vm = "biri";
+    vm-nourish = "nourish";
+  };
+
   # For macos-run-as-vm.sh --graphics=zink only: OpenGL as Zink on the Mac's Vulkan.
   mkVm = name: session: {
     configuration = {
@@ -44,13 +50,12 @@ let
   };
 in
 {
-  specialisation = {
-    vm = mkVm "vm" "biri";
-    vm-nourish = mkVm "vm-nourish" "nourish";
-  };
+  specialisation = lib.mapAttrs mkVm vmSessions;
 
-  # Boot "vm" by default in macos-run-as-vm.sh --graphics=zink, which sets this SMBIOS
-  # family (type 1, offset 26). Without a "vm" entry GRUB boots the first one.
+  # In macos-run-as-vm.sh --graphics=zink, boot "vm" by default, or the entry for its
+  # --session. The script sets the SMBIOS family (type 1, offset 26) to
+  # "manzanix-zink" or "manzanix-zink-<session>". Without a matching entry GRUB boots
+  # the first one.
   # Asking for a string that is not set prints an error, so read its number,
   # which is then 0, first.
   boot.loader.grub.extraConfig = ''
@@ -60,8 +65,17 @@ in
     if [ "$vm_family" != 0 ]; then
       smbios --type 1 --get-string 26 --set=vm_family
     fi
-    if [ "$vm_family" = "manzanix-zink" -a -z "$boot_once" ]; then
-      set default="${config.system.nixos.distroName} - vm"
+    if [ -z "$boot_once" ]; then
+      if [ "$vm_family" = "manzanix-zink" ]; then
+        set default="${config.system.nixos.distroName} - vm"
+      fi
+      ${lib.concatStrings (
+        lib.mapAttrsToList (name: session: ''
+          if [ "$vm_family" = "manzanix-zink-${session}" ]; then
+            set default="${config.system.nixos.distroName} - ${name}"
+          fi
+        '') vmSessions
+      )}
     fi
   '';
   # macos-run-as-vm.sh: show the LUKS prompt on a virtio-gpu display.

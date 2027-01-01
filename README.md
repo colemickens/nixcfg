@@ -67,6 +67,7 @@ install in QEMU, from macOS on the same Mac:
 ```sh
 hosts/manzanix/macos-run-as-vm.sh --dry-run  # only check, and print the command
 hosts/manzanix/macos-run-as-vm.sh
+hosts/manzanix/macos-run-as-vm.sh --session=nourish  # instead of Biri
 ```
 
 **The VM writes to the real `/boot` and root partitions.** It gets a throwaway
