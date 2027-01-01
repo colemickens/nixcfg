@@ -24,7 +24,10 @@ in
               scale 1.4
           }
           output "Apple Computer Inc Apple Panel b7a56941" {
-              scale 1.7
+              scale 1.8
+          }
+          output "Virtual-1" {
+              scale 1.8
           }
           input {
               focus-follows-mouse max-scroll-amount="10%"
