@@ -67,6 +67,7 @@ install in QEMU, from macOS on the same Mac:
 ```sh
 hosts/manzanix/macos-run-as-vm.sh --dry-run  # only check, and print the command
 hosts/manzanix/macos-run-as-vm.sh
+hosts/manzanix/macos-run-as-vm.sh --session=nourish  # instead of Biri
 ```
 
 **The VM writes to the real `/boot` and root partitions.** It gets a throwaway
@@ -151,8 +152,9 @@ Then add `/mnt/games` in Steam > Settings > Storage. Close Steam and run
 
 ### Desktop sessions
 
-`nixcfg.desktop.session` selects one of `cosmic`, `biri`, or `tidewm`.
-The GUI profile defaults to Biri. Biri and TideWM both use GPUI Shell.
+`nixcfg.desktop.session` selects one of `cosmic`, `biri`, `tidewm`, or `nourish`.
+The GUI profile defaults to Biri. Biri and TideWM both use GPUI Shell; Nourish has
+its own shell, and keeps its settings in `~/.config/y5.compositor`, not in this repo.
 Use `lib.mkDefault` for a host preference so each specialisation can override it.
 For example, this boots into Biri and offers two alternatives in the boot menu:
 

@@ -1,5 +1,5 @@
 # The guest's Mesa for macos-run-as-vm.sh --graphics=zink, used by manzanix's "vm"
-# specialisation: Zink (OpenGL on Vulkan) and Venus, which sends the Vulkan
+# specialisations: Zink (OpenGL on Vulkan) and Venus, which sends the Vulkan
 # calls to the Mac.
 {
   lib,

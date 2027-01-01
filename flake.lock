@@ -1646,6 +1646,23 @@
         "url": "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1"
       }
     },
+    "nourish": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1788477082,
+        "narHash": "sha256-uHCqodzvjgOU3nJI2xgfPxc3vpGGFfaRzrj+aOD4v9E=",
+        "owner": "y5-snowies",
+        "repo": "nourish",
+        "rev": "d6893ce06974204b04a5aad4521a5847ad58e61d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "y5-snowies",
+        "ref": "upstream-integration",
+        "repo": "nourish",
+        "type": "github"
+      }
+    },
     "nuschtos-search": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -1825,6 +1842,7 @@
         "nixos-unstable": "nixos-unstable",
         "nixpkgs-riscv": "nixpkgs-riscv",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "nourish": "nourish",
         "preservation": "preservation",
         "rex": "rex",
         "rex-rune": "rex-rune",

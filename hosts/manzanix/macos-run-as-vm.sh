@@ -36,7 +36,7 @@
 # when the VM starts. The guest gets only its partition named "manzanix-games",
 # read-write, as a second disk.
 #
-# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--graphics=MODE]
+# Usage: macos-run-as-vm.sh [--dry-run] [--esp-rw] [--graphics=MODE] [--session=NAME]
 #   --dry-run   run every check, print the command, and exit without
 #               starting QEMU
 #   --esp-rw    give the guest the real ESP instead of a copy (needed for
@@ -44,6 +44,10 @@
 #               reinstalls GRUB and stages this Mac's Stage 2)
 #   --graphics=zink|software|ramfb
 #               how the guest draws, see below; the default is zink
+#   --session=NAME
+#               the desktop session that GRUB boots by default, such as nourish.
+#               The installed system must have it in vm.nix, or GRUB picks
+#               its first entry. zink only; without it, GRUB picks "vm"
 #
 # Graphics modes, all in QEMU's own window:
 #   zink        virtio-gpu with the Mac's GPU behind it: Vulkan and OpenGL 4.6.
@@ -104,6 +108,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 dry_run=0
 esp_rw=0
 graphics=zink
+session=
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
@@ -112,6 +117,13 @@ for arg in "$@"; do
     --graphics | --graphics=*)
       echo "use --graphics=zink, --graphics=software or --graphics=ramfb" >&2
       exit 2
+      ;;
+    --session=*)
+      session="${arg#*=}"
+      if [[ ! "$session" =~ ^[a-z0-9-]+$ ]]; then
+        echo "use --session=NAME, such as --session=nourish" >&2
+        exit 2
+      fi
       ;;
     -h | --help)
       sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -128,6 +140,8 @@ die() {
   echo "error: $*" >&2
   exit 1
 }
+
+[[ -z "$session" || $graphics == zink ]] || die "--session needs --graphics=zink"
 
 [[ "$(uname -s)" == "Darwin" ]] || die "this script is for macOS"
 [[ "$(uname -m)" == "arm64" ]] || die "this script expects an Apple Silicon Mac"
@@ -295,7 +309,7 @@ machine_args=(
   -m "$MEM"
 )
 
-# virtio-gpu needs virtio_gpu in the initrd (configuration.nix): the
+# virtio-gpu needs virtio_gpu in the initrd (vm.nix): the
 # firmware's framebuffer stops being shown once Linux starts, and simpledrm
 # keeps drawing on it. ramfb's framebuffer survives into Linux, so simpledrm
 # works there with no module.
@@ -359,8 +373,8 @@ if [[ -n "$games_dev" ]]; then
   )
 fi
 
-# GRUB boots the "vm" specialisation when it sees this (configuration.nix).
-[[ $graphics == zink ]] && qemu_args+=(-smbios type=1,family=manzanix-zink)
+# GRUB boots the "vm" specialisation, or the one for --session, when it sees this (vm.nix).
+[[ $graphics == zink ]] && qemu_args+=(-smbios "type=1,family=manzanix-zink${session:+-$session}")
 
 # Once a minute, log how many files QEMU has open, by type, to find out what
 # uses them up (AGENTS-TODO.md). This runs inside QEMU's own sudo, as a second
