@@ -31,11 +31,12 @@ in
 
       services.wpaperd = {
         enable = true;
-        settings.default.path = pkgs.fetchurl {
-          name = "wallpaper.jpg";
-          url = "https://github.com/dharmx/walls/blob/main/abstract/a_colorful_swirls_of_paint.jpg?raw=true";
-          hash = "sha256-jOA4DZX3bEV+7Bmi+uAnVvOLxaSrbqPeJMyzcSSiVNo=";
-        };
+        #settings.default.path = pkgs.fetchurl {
+        #  name = "wallpaper.jpg";
+        #  url = "https://github.com/dharmx/walls/blob/main/abstract/a_colorful_swirls_of_paint.jpg?raw=true";
+        #  hash = "sha256-jOA4DZX3bEV+7Bmi+uAnVvOLxaSrbqPeJMyzcSSiVNo=";
+        #};
+        settings.default.path = "/home/cole/.local/share/SyncThingData/Sync/detsys-wallpaper/3440x1440/DeterminateColorway-Blur-3440x1440.png";
       };
 
       xdg.configFile."gpuishell/config.toml".text = ''
