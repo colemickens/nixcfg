@@ -88,7 +88,16 @@ Trackpad gestures also work in the VM with `zink`. macOS uses swipes of three or
 more fingers itself, so allow your terminal to control the whole Mac in System
 Settings > Privacy & Security > System & App Protection Override. In Rex, that
 is its `Rex Server.app`. While the pointer is in the VM's window, only the VM
-then gets them. Ctrl-Option-G gives them back to macOS.
+then gets them. The same goes for Cmd-Tab and other macOS shortcuts.
+
+| Keys | |
+| --- | --- |
+| Ctrl-Option-G | give the keyboard, mouse and gestures back to macOS, until you click in the window or return to it |
+| Ctrl-Option-F | enter or leave fullscreen, which also covers the area beside the notch |
+
+In fullscreen, hold the pointer against the top edge for a moment to get the
+Mac's menu bar and the window's title bar. After Ctrl-Option-G they appear at
+once, and so does the Dock. Fullscreen stays in the current space.
 
 `zink` also shares the clipboard both ways, for text only. The VM gets anything
 you copy on the Mac right away, passwords included.

@@ -60,6 +60,13 @@
 #               or more fingers, the terminal must be allowed to control the whole
 #               Mac in System Settings > Privacy & Security > System & App
 #               Protection Override, or macOS also acts on them.
+#               Cmd+Tab and other macOS shortcuts go to the guest as well, while
+#               the pointer is in the window. That needs the same permission.
+#               Ctrl+Option+G gives the keyboard and the mouse back to macOS
+#               until you click in the window or return to it. Ctrl+Option+F
+#               enters or leaves fullscreen, which also covers the area beside
+#               the notch. There, hold the pointer against the top edge for a
+#               moment to get the menu bar and the title bar.
 #               Copied text is shared both ways. The guest gets what is copied on
 #               the Mac at once, not only when it is pasted there.
 #               Sound plays on the Mac's default output. There is no microphone.
@@ -318,8 +325,9 @@ if [[ $graphics == ramfb ]]; then
 elif [[ $graphics == zink ]]; then
   # hostmem is guest address space for mapping Vulkan memory, not RAM.
   # zoom-to-fit makes the window resizable; the guest follows its size, unless
-  # its compositor has a fixed mode set.
-  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es,zoom-to-fit=on)
+  # its compositor has a fixed mode set. full-grab takes Cmd+Tab and the like
+  # from macOS while the pointer is in the window.
+  display=(-device virtio-gpu-gl-pci,venus=on,blob=on,hostmem=4G -display cocoa,gl=es,zoom-to-fit=on,full-grab=on)
   # The guest gets gestures from the Mac's trackpad as raw touches. The pointer
   # and clicks still come from usb-tablet below.
   display+=(-device virtio-touchpad-pci)

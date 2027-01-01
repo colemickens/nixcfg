@@ -174,11 +174,13 @@ the same commit that resolves it.
   copy, `patches/vm-qemu-hvf-blob-subregion.patch`, because vee's needs
   `venus-blob-alignment` under it, which only guest kernels with 4K pages need.
   They are written for QEMU 11.1.4, and also apply to 11.1.2, which
-  `nixpkgs-unstable` is locked to. Five more are ours:
+  `nixpkgs-unstable` is locked to. Six more are ours:
   `vm-qemu-shm-scanout.patch`, on top of it `vm-qemu-metal-scanout.patch`,
   which ports UTM's way of showing frames without a CPU copy, on top of
   that `vm-qemu-window-shape.patch`, which lets the window take any shape,
-  `vm-qemu-touchpad.patch`, which passes trackpad gestures to the guest, and
+  `vm-qemu-touchpad.patch`, which passes trackpad gestures to the guest, on top
+  of that `vm-qemu-fullscreen.patch`, which lets fullscreen cover the area
+  beside the notch and adds keys to get out of it, and
   `vm-qemu-virtio-snd-release.patch`, which keeps the sound card from getting
   stuck. Not reported by us; no issue found on QEMU's tracker as of 2026-12-28.
 - **Undo when**:
