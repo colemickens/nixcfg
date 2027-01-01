@@ -15,6 +15,7 @@
     ./gui-gpui-shell.nix
     ./gui-biri-gpui-shell.nix
     ./gui-tidewm-gpui-shell.nix
+    ./gui-nourish.nix
 
     ../mixins/greetd.nix
     ../mixins/hw-steelseries-aerox3.nix
@@ -33,6 +34,7 @@
       "cosmic"
       "biri"
       "tidewm"
+      "nourish"
     ];
     default = "biri";
     description = "Desktop session for this system or specialisation.";

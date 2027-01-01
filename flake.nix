@@ -67,6 +67,9 @@
     biri.inputs."nixpkgs".follows = "nixos-unstable";
     tidewm.url = "github:Fi3w0/TideWM";
     tidewm.inputs."nixpkgs".follows = "nixos-unstable";
+    # no flake at its root: pkgs/nourish builds it
+    nourish.url = "github:y5-snowies/nourish/upstream-integration";
+    nourish.flake = false;
     gpui-shell.url = "github:colemickens/gpui-shell?ref=colemickens/main";
     gpui-shell.inputs."nixpkgs".follows = "nixos-unstable";
     cardwire.url = "github:OpenGamingCollective/cardwire";
