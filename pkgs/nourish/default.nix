@@ -35,6 +35,9 @@ rustPlatform.buildRustPackage {
   pname = "nourish";
   version = "${lib.trim (builtins.readFile "${src}/VERSION")}-${src.shortRev or "dirty"}";
   inherit src;
+  patches = [
+    ./linear-scanout.patch
+  ];
 
   cargoLock.lockFile = "${src}/${workspace}/Cargo.lock";
   cargoRoot = workspace;

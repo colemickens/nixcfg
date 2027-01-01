@@ -143,6 +143,20 @@ the same commit that resolves it.
 - **How to undo**: remove the patch and its line in `vm-qemu.nix`, and delete
   this item.
 
+## Drop the patch to Nourish's smithay
+
+- **Added**: 2027-01-01
+- **Where**: `pkgs/nourish/linear-scanout.patch`, applied in
+  `pkgs/nourish/default.nix`.
+- **Why**: virtio-gpu does not support modifiers, and Nourish's Vulkan renderer
+  needs them, so in manzanix's VM it exited with `NoSupportedPlaneFormat`. The
+  patch makes its bundled smithay use linear buffers there. Not reported by us.
+- **Undo when** Nourish starts without it in the VM, with
+  `"renderer": "vulkan"`.
+- **Also check** when `flake.lock` moves Nourish: the patch must still apply.
+- **How to undo**: remove the patch and its line in `default.nix`, and delete
+  this item.
+
 ## Find out what uses up QEMU's open files on manzanix
 
 - **Added**: 2027-01-01
