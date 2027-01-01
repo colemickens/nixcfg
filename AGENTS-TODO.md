@@ -141,6 +141,26 @@ the same commit that resolves it.
 - **How to undo**: remove the patch and its line in `vm-qemu.nix`, and delete
   this item.
 
+## Find out what uses up QEMU's open files on manzanix
+
+- **Added**: 2027-01-01
+- **Where**: `hosts/manzanix/patches/vm-qemu-darwin-nofile.patch`, applied in
+  `vm-qemu.nix`, and `with_fd_log` in `macos-run-as-vm.sh`. Only
+  `--graphics=zink` uses that QEMU; the log is kept in every mode.
+- **Why**: on 2026-12-31 QEMU ran out of open files and logged 1941 errors about
+  `libiconv_std.dylib` (`errno=24`). The cause is not known. Suspects are the
+  guest's GPU memory and its network connections, which each hold a file open.
+  QEMU limits itself to 10240 files on macOS. The patch raises that to
+  `kern.maxfilesperproc`, which could also hide a leak. Not reported by us.
+- **Check** `~/.local/state/manzanix-vm/open-files.log` after the VM has been
+  used for games. `PSXSHM` or `REG` growing points to GPU memory, `IPv4` or
+  `IPv6` to the network. Steady growth is a leak to fix; spikes are just use.
+- **Undo when** the cause is known and fixed, for the log. For the patch, when
+  nixpkgs-unstable's QEMU allows more than `OPEN_MAX` files on macOS, or when
+  the log shows that the VM stays far below 10240.
+- **How to undo**: remove the patch and its line in `vm-qemu.nix`, remove
+  `with_fd_log` and `fd_log` from the script, and delete this item.
+
 ## Drop manzanix's virglrenderer pin and QEMU patches
 
 - **Added**: 2026-12-24

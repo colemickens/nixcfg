@@ -1,0 +1,36 @@
+os-posix: allow more than 10240 open files on macOS
+
+QEMU sets its own limit when it starts, and on macOS it stops at OPEN_MAX,
+whatever the limit was before. The VM has reached that: then the guest can't
+open network connections, and the log fills with errors about libiconv, which
+GLib fails to load while it formats "Too many open files".
+
+--- a/os-posix.c
++++ b/os-posix.c
+@@ -37,6 +37,9 @@
+ 
+ #ifdef CONFIG_LINUX
+ #include <sys/prctl.h>
++#endif
++#ifdef CONFIG_DARWIN
++#include <sys/sysctl.h>
+ #endif
+ 
+ 
+@@ -271,7 +274,15 @@
+     }
+ 
+ #ifdef CONFIG_DARWIN
+-    nofile.rlim_cur = OPEN_MAX < nofile.rlim_max ? OPEN_MAX : nofile.rlim_max;
++    /* OPEN_MAX is only 10240; the kernel's own limit per process is higher */
++    int per_proc = 0;
++    size_t len = sizeof(per_proc);
++
++    if (sysctlbyname("kern.maxfilesperproc", &per_proc, &len, NULL, 0) < 0 ||
++        per_proc < OPEN_MAX) {
++        per_proc = OPEN_MAX;
++    }
++    nofile.rlim_cur = MIN((rlim_t)per_proc, nofile.rlim_max);
+ #else
+     nofile.rlim_cur = nofile.rlim_max;
+ #endif

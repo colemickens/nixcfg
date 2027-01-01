@@ -156,5 +156,7 @@ in
       # Giving the guest's free memory back to macOS, with -device
       # virtio-balloon-pci,free-page-reporting=on.
       ./patches/vm-qemu-hvf-discard-ram.patch
+      # Running out of open files, which QEMU limits to 10240 on macOS.
+      ./patches/vm-qemu-darwin-nofile.patch
     ];
   })

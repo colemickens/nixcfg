@@ -362,7 +362,30 @@ fi
 # GRUB boots the "vm" specialisation when it sees this (configuration.nix).
 [[ $graphics == zink ]] && qemu_args+=(-smbios type=1,family=manzanix-zink)
 
-vm_cmd=(sudo)
+# Once a minute, log how many files QEMU has open, by type, to find out what
+# uses them up (AGENTS-TODO.md). This runs inside QEMU's own sudo, as a second
+# one could take the terminal's input away from QEMU. $$ is QEMU's PID, because
+# exec keeps it.
+fd_log="$STATE_DIR/open-files.log"
+# shellcheck disable=SC2016
+with_fd_log='
+  log=$1
+  shift
+  (
+    while sleep 60 && kill -0 $$; do
+      /usr/sbin/lsof -nP -p $$ | /usr/bin/awk -v now="$(date "+%F %T")" "
+        \$4 ~ /^[0-9]/ { n[\$5]++; total++ }
+        END {
+          printf \"%s total=%d\", now, total
+          for (t in n) printf \" %s=%d\", t, n[t]
+          print \"\"
+        }"
+    done </dev/null >>"$log" 2>/dev/null &
+  )
+  exec "$@"
+'
+
+vm_cmd=(sudo /bin/bash -c "$with_fd_log" bash "$fd_log")
 if [[ $graphics == zink ]]; then
   # sudo clears the environment, so set these inside the command. QEMU draws
   # its window with ANGLE, which renders with Metal.
@@ -448,6 +471,9 @@ rm -f "$gpt" "$disk_head" "$disk_tail"
 /bin/dd if="$gpt" of="$disk_head" bs=512 count=$esp_start status=none
 /bin/dd if="$gpt" of="$disk_tail" bs=512 skip=$tail_start status=none
 rm -f "$gpt"
+
+# Written here first, so that the log belongs to the user and not to root.
+echo "$(date "+%F %T") VM started" >>"$fd_log"
 
 # QEMU runs as root only because the raw partitions are root-owned.
 "${vm_cmd[@]}"
