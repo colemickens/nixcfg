@@ -15,7 +15,6 @@
     ../mixins/bat.nix
     ../mixins/bottom.nix
     ../mixins/carapace.nix
-    ../mixins/cachix.nix
     ../mixins/direnv.nix
     ../mixins/gh.nix
     ../mixins/git.nix
