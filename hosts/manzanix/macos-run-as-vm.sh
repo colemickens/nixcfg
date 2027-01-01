@@ -295,7 +295,7 @@ machine_args=(
   -m "$MEM"
 )
 
-# virtio-gpu needs virtio_gpu in the initrd (configuration.nix): the
+# virtio-gpu needs virtio_gpu in the initrd (vm.nix): the
 # firmware's framebuffer stops being shown once Linux starts, and simpledrm
 # keeps drawing on it. ramfb's framebuffer survives into Linux, so simpledrm
 # works there with no module.
@@ -359,7 +359,7 @@ if [[ -n "$games_dev" ]]; then
   )
 fi
 
-# GRUB boots the "vm" specialisation when it sees this (configuration.nix).
+# GRUB boots the "vm" specialisation when it sees this (vm.nix).
 [[ $graphics == zink ]] && qemu_args+=(-smbios type=1,family=manzanix-zink)
 
 # Once a minute, log how many files QEMU has open, by type, to find out what

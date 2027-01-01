@@ -217,8 +217,8 @@ the same commit that resolves it.
 - **Where**: `hosts/manzanix/vm-mesa.nix`, `vm-mesa-host.nix`,
   `vm-mesa-guest.nix` and
   `patches/vm-virglrenderer-shm-sharing.patch` (applied in `vm-qemu.nix`), used
-  by `macos-run-as-vm.sh --graphics=zink`; the `vm` specialisation in manzanix's
-  `configuration.nix`.
+  by `macos-run-as-vm.sh --graphics=zink`; the `vm*` specialisations in manzanix's
+  `vm.nix`.
 - **Why**: OpenGL in the VM needs Zink on Venus on KosmicKrisp, and Mesa 26.3.2
   lacks parts of that. Mesa is pinned to `358b57a7` of `osmates/mesa`'s
   `osmates` branch, plus `5d5a5293` from `willieabrams/mesa` in the guest.
@@ -236,6 +236,6 @@ the same commit that resolves it.
   `eglinfo -B` should name Zink, not llvmpipe.
 - **How to undo**: delete these files and the patch line in `vm-qemu.nix`, use
   nixpkgs-unstable's `mesa` for KosmicKrisp in the script, and drop the
-  `manzanix-vm-kosmickrisp` check. Give the `vm` specialisation
-  nixpkgs-unstable's Mesa too, or drop `vm` and GRUB's `extraConfig` for it if
+  `manzanix-vm-kosmickrisp` check. Give the `vm*` specialisations
+  nixpkgs-unstable's Mesa too, or drop them and GRUB's `extraConfig` if
   the normal system's Mesa is new enough. Delete this item.
