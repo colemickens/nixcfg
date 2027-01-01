@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored).
+aws_region = "us-west-2"
+
+github_app = {
+  id         = "123456"
+  key_base64 = "output of: base64 -i app.private-key.pem"
+}
