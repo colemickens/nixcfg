@@ -10,6 +10,8 @@
   rustc,
   cmake,
   ninja,
+  python3,
+  git,
   glslang,
   shaderc,
   vulkan-headers,
@@ -38,6 +40,13 @@ rustPlatform.buildRustPackage {
 
   cargoHash = "sha256-23ptgv4tlpYYnHmPWES4ZG4QILDFR5OMySRN+KpWRDY=";
 
+  # fs::copy keeps the Nix store's read-only mode, and cargo then cannot write
+  # the copied Cargo.lock. Fixed in later versions of the PR.
+  postPatch = ''
+    substituteInPlace builder/crates/build-compile/src/rust_store.rs \
+      --replace-fail 'fs::copy(f, &tmp).at(f)?;' 'fs::write(&tmp, fs::read(f).at(f)?).at(&tmp)?;'
+  '';
+
   cargoBuildFlags = [
     "-p"
     "longshot-builder"
@@ -65,7 +74,8 @@ rustPlatform.buildRustPackage {
 
   postInstall = ''
     mkdir -p $out/share/longshot
-    cp -r . $out/share/longshot/
+    # Cargo's target/ is several GB and the builder does not need it.
+    tar --exclude=./target -cf - . | tar -xf - -C $out/share/longshot
     chmod -R u+w $out/share/longshot
 
     $out/bin/gen-shaders all \
@@ -83,8 +93,6 @@ rustPlatform.buildRustPackage {
       --set-default LONGSHOT_SPIRV_HEADERS "${spirv-headers}" \
       --set-default LONGSHOT_VMA_HEADERS "${vulkan-memory-allocator}" \
       --set-default LONGSHOT_GLSLANG "${glslang}/bin/glslangValidator" \
-      --set-default SHADERC_LIB_DIR "${shaderc.lib}/lib" \
-      --set-default LONGSHOT_SHADERC "${shaderc.lib}" \
       --set-default LONGSHOT_SDL2 "${SDL2}/lib" \
       --prefix PKG_CONFIG_PATH : "${
         lib.makeSearchPath "lib/pkgconfig" [
@@ -109,8 +117,12 @@ rustPlatform.buildRustPackage {
           rustc
           pkg-config
           glslang
+          # The game's Rust compiles shaderc itself: nixpkgs' static one lacks
+          # glslang and SPIRV-Tools.
           cmake
           ninja
+          python3
+          git
         ]
       }"
   '';

@@ -17,9 +17,15 @@ the same commit that resolves it.
   (Apple M5, 16 KB pages, Borealis).
 - **Undo when** PR #2692 is merged into `MagicBeanDev/Longshot`'s `main` (or
   upstream ships native `aarch64-linux` releases).
+- **Do not bump to** `4858dbbb1e750e08afca09f922cd66d4669a2c56`, the PR's head
+  on 2026-12-31: it does not compile on `aarch64` (an undeclared `p` in
+  `gpu/vk/vk_draw.cpp`, and the x86-only `LONGSHOT_PAUSE` in
+  `gpu/vk/vk_memory.cpp`). The pinned commit was force-pushed away, so the
+  server may delete it.
 - **How to undo**: update `pkgs/longshot-builder/default.nix` to a tagged release
   on `main` (or switch `profiles/addon-gaming.nix` to an official `aarch64`
-  launcher release if one exists), and delete this item.
+  launcher release if one exists), drop its `postPatch`, which later versions of
+  the PR do not need, and delete this item.
 
 ## Unpin `nh`
 
