@@ -151,6 +151,9 @@ in
       ./patches/vm-qemu-window-shape.patch
       # Gestures on the Mac's trackpad, with -device virtio-touchpad-pci.
       ./patches/vm-qemu-touchpad.patch
+      # Fullscreen that also covers the area beside the notch, and keys to get
+      # out of it and to give the keyboard back to macOS.
+      ./patches/vm-qemu-fullscreen.patch
       # Sound stopping for good after a stream is restarted at a bad moment.
       ./patches/vm-qemu-virtio-snd-release.patch
       # Giving the guest's free memory back to macOS, with -device

@@ -1,0 +1,734 @@
+ui/cocoa: cover the whole screen in fullscreen, with a clear way out
+
+macOS keeps the windows of its own fullscreen mode out of the strip beside the
+camera housing. QEMU also hid the menu bar there for good, and with it the
+title bar and its buttons, so the mouse could not leave fullscreen.
+
+Fullscreen is now a window without a title bar that covers the whole screen. It
+stays in the current space instead of getting its own. The green button, the
+View menu and -full-screen all use it.
+
+When the pointer rests at the top edge, the menu bar and a title bar with
+working buttons come out over the guest's screen, as they do in macOS's own
+fullscreen mode. Meanwhile macOS has the keyboard and the mouse. While the
+guest has the mouse this takes 0.4 seconds, so that a panel which the guest has
+there stays usable.
+
+Ctrl+Alt+F enters and leaves it, also while the guest has the keyboard. A hint
+shows the keys for a few seconds.
+
+Ctrl+Alt+G used to last only until the pointer next entered the window. Now the
+keyboard and the mouse stay with macOS until the user clicks in the window or
+returns to it from another one. In fullscreen, the bars at the top then come
+out without the delay, and so does the Dock.
+
+full-grab's event tap is now on only while the guest has the keyboard, and is
+turned on again if macOS stops it for being slow. It also runs while a menu is
+open. Grabbing twice no longer leaves the Mac's cursor hidden.
+
+Not upstream.
+
+diff --git a/ui/cocoa.m b/ui/cocoa.m
+index f78b0f7..93b4556 100644
+--- a/ui/cocoa.m
++++ b/ui/cocoa.m
+@@ -85,6 +85,7 @@
+ 
+ #define UC_CTRL_KEY "\xe2\x8c\x83"
+ #define UC_ALT_KEY "\xe2\x8c\xa5"
++#define COCOA_GRAB_TITLE "(Press  " UC_CTRL_KEY " " UC_ALT_KEY " G  to release Mouse)"
+ 
+ typedef struct {
+     int width;
+@@ -299,6 +300,16 @@ @interface QemuCocoaView : NSView
+      */
+     BOOL isMouseGrabbed;
+     BOOL isAbsoluteEnabled;
++    /* the user released the grab, so only a click or new focus grabs again */
++    bool isReleased;
++    bool isFullscreen;
++    NSRect windowedFrame;
++    NSWindowStyleMask windowedStyleMask;
++    NSString *windowedAutosaveName;
++    NSTextField *fullscreenHint;
++    bool isAtTopEdge;
++    bool isTitleBarShown;
++    NSPanel *titleBar;
+     CFMachPortRef eventsTap;
+     CGColorSpaceRef colorspace;
+     CALayer *cursorLayer;
+@@ -315,6 +326,15 @@ - (void) grabMouse;
+ - (void) ungrabMouse;
+ - (void) forwardTouches;
+ - (void) enableSwipesTap;
++- (void) enableEventsTap;
++- (void) layoutFullscreenHint;
++- (void) hideTitleBar;
++- (void) releaseGrab;
++- (void) toggleFullscreen;
++- (void) fillScreen;
++- (void) windowDidGetFocus;
++- (bool) isFullscreen;
++- (bool) toggleResizable;
+ - (void) setFullGrab:(id)sender;
+ - (void) handleMonitorInput:(NSEvent *)event;
+ - (bool) handleEvent:(NSEvent *)event;
+@@ -351,7 +371,16 @@ static CGEventRef handleSwipesTapEvent(CGEventTapProxy proxy, CGEventType type,
+ static CGEventRef handleTapEvent(CGEventTapProxy proxy, CGEventType type, CGEventRef cgEvent, void *userInfo)
+ {
+     QemuCocoaView *view = userInfo;
+-    NSEvent *event = [NSEvent eventWithCGEvent:cgEvent];
++    NSEvent *event;
++
++    /* macOS turns the tap off when QEMU is too slow to answer */
++    if (type == kCGEventTapDisabledByTimeout ||
++        type == kCGEventTapDisabledByUserInput) {
++        [view enableEventsTap];
++        return cgEvent;
++    }
++
++    event = [NSEvent eventWithCGEvent:cgEvent];
+     if ([view isMouseGrabbed] && [view handleEvent:event]) {
+         COCOA_DEBUG("Global events tap: qemu handled the event, capturing!\n");
+         return NULL;
+@@ -370,6 +399,56 @@ static void cocoa_release_image(void *info, const void *data, size_t size)
+     });
+ }
+ 
++/* The title bar that comes out in fullscreen. It acts for the real window. */
++@interface QemuTitleBar : NSPanel
++@end
++
++@implementation QemuTitleBar
++- (BOOL) canBecomeKeyWindow
++{
++    return NO;
++}
++
++- (NSRect) constrainFrameRect:(NSRect)frame toScreen:(NSScreen *)screen
++{
++    return frame;
++}
++
++/* What the red button asks */
++- (BOOL) windowShouldClose:(id)sender
++{
++    [NSApp terminate:sender];
++    return NO;
++}
++
++- (void) performMiniaturize:(id)sender
++{
++    /* A window without a title bar can't be minimized */
++    [cocoaView toggleFullscreen];
++    [[cocoaView window] miniaturize:sender];
++}
++
++- (void) miniaturize:(id)sender
++{
++    [self performMiniaturize:sender];
++}
++
++- (void) performZoom:(id)sender
++{
++    [cocoaView toggleFullscreen];
++}
++
++- (void) zoom:(id)sender
++{
++    [cocoaView toggleFullscreen];
++}
++
++- (void) toggleFullScreen:(id)sender
++{
++    [cocoaView toggleFullscreen];
++}
++@end
++
+ @implementation QemuCocoaView
+ - (id)initWithFrame:(NSRect)frameRect
+ #ifdef CONFIG_OPENGL
+@@ -685,17 +764,13 @@ - (NSRect) guestRect
+                       size.width, size.height);
+ }
+ 
+-- (NSSize) screenSafeAreaSize
+-{
+-    NSSize size = [[[self window] screen] frame].size;
+-    NSEdgeInsets insets = [[[self window] screen] safeAreaInsets];
+-    size.width -= insets.left + insets.right;
+-    size.height -= insets.top + insets.bottom;
+-    return size;
+-}
+-
+ - (void) resizeWindow
+ {
++    /* The window keeps covering the screen, see guestRect */
++    if (isFullscreen) {
++        return;
++    }
++
+     /*
+      * A guest that is told the window's size can change its resolution to
+      * match, so let the user choose any shape, and leave it alone when the
+@@ -718,9 +793,6 @@ - (void) resizeWindow
+ 
+         [[self window] setContentSize:NSMakeSize(width, height)];
+         [[self window] center];
+-    } else if ([[self window] styleMask] & NSWindowStyleMaskFullScreen) {
+-        [[self window] setContentSize:[self fixAspectRatio:[self screenSafeAreaSize]]];
+-        [[self window] center];
+     } else if (!guestFollows) {
+         [[self window] setContentSize:[self fixAspectRatio:[self frame].size]];
+     }
+@@ -750,6 +822,7 @@ - (void) updateScale
+ #endif
+ 
+     [self updateCursorLayout];
++    [self layoutFullscreenHint];
+ }
+ 
+ #pragma clang diagnostic push
+@@ -770,10 +843,9 @@ - (void) updateUIInfoLocked
+         CGDirectDisplayID display = [[description objectForKey:@"NSScreenNumber"] unsignedIntValue];
+         NSSize screenSize = [[[self window] screen] frame].size;
+         CGSize screenPhysicalSize = CGDisplayScreenSize(display);
+-        bool isFullscreen = ([[self window] styleMask] & NSWindowStyleMaskFullScreen) != 0;
+         CVDisplayLinkRef displayLink;
+ 
+-        frameSize = isFullscreen ? [self screenSafeAreaSize] : [self frame].size;
++        frameSize = [self frame].size;
+ 
+         if (!CVDisplayLinkCreateWithCGDisplay(display, &displayLink)) {
+             CVTime period = CVDisplayLinkGetNominalOutputVideoRefreshPeriod(displayLink);
+@@ -861,8 +933,272 @@ - (void) setFullGrab:(id)sender
+         return;
+     }
+ 
+-    CFRunLoopAddSource(runLoop, tapEventsSrc, kCFRunLoopDefaultMode);
++    /* Also while a menu is open, or all keys would wait for the tap */
++    CFRunLoopAddSource(runLoop, tapEventsSrc, kCFRunLoopCommonModes);
+     CFRelease(tapEventsSrc);
++    [self enableEventsTap];
++}
++
++/* The tap sees the keys of all apps, so have it on only while grabbing. */
++- (void) enableEventsTap
++{
++    if (eventsTap) {
++        CGEventTapEnable(eventsTap, isMouseGrabbed);
++    }
++}
++
++/*
++ * What macOS shows around a fullscreen window. While grabbed, nothing may
++ * appear over the guest. Once released, the menu bar and the Dock come out
++ * when the pointer touches their edge.
++ */
++- (void) updatePresentation
++{
++    NSApplicationPresentationOptions options = NSApplicationPresentationDefault;
++
++    if (isTitleBarShown) {
++        /* This shows the menu bar, over the window */
++        options = NSApplicationPresentationAutoHideDock;
++    } else if (isFullscreen && isMouseGrabbed) {
++        /* The last one stops Cmd+Tab even without the event tap */
++        options = NSApplicationPresentationHideDock |
++                  NSApplicationPresentationHideMenuBar |
++                  NSApplicationPresentationDisableProcessSwitching;
++    } else if (isFullscreen) {
++        options = NSApplicationPresentationAutoHideDock |
++                  NSApplicationPresentationAutoHideMenuBar;
++    }
++    if ([NSApp presentationOptions] != options) {
++        [NSApp setPresentationOptions:options];
++    }
++}
++
++/* Give the keyboard and the mouse back to macOS until the user returns. */
++- (void) releaseGrab
++{
++    isReleased = true;
++    [self ungrabMouse];
++    [self raiseAllKeys];
++}
++
++/*
++ * In fullscreen, the menu bar and a title bar come out over the guest's screen
++ * when the pointer rests at the top edge. The guest may have a panel there, so
++ * just touching the edge is not enough while the guest has the mouse.
++ */
++- (void) showTitleBar
++{
++    NSRect frame = [[self window] frame];
++    CGFloat menuHeight = MAX([[NSApp mainMenu] menuBarHeight],
++                             [[[self window] screen] safeAreaInsets].top);
++    NSRect bar;
++
++    if (!isFullscreen || !isAtTopEdge || isTitleBarShown ||
++        [NSEvent pressedMouseButtons]) {
++        return;
++    }
++
++    if (!titleBar) {
++        titleBar = [[QemuTitleBar alloc]
++            initWithContentRect:NSMakeRect(0, 0, frame.size.width, 0)
++                      styleMask:NSWindowStyleMaskTitled |
++                                NSWindowStyleMaskClosable |
++                                NSWindowStyleMaskMiniaturizable |
++                                NSWindowStyleMaskResizable |
++                                NSWindowStyleMaskNonactivatingPanel
++                        backing:NSBackingStoreBuffered
++                          defer:NO];
++        [titleBar setCollectionBehavior:
++            NSWindowCollectionBehaviorFullScreenPrimary];
++        [titleBar setMovable:NO];
++        [titleBar setHidesOnDeactivate:NO];
++        [titleBar setAnimationBehavior:NSWindowAnimationBehaviorNone];
++    }
++
++    isTitleBarShown = true;
++    [self hideFullscreenHint];
++    [self ungrabMouse];
++    [self updatePresentation];
++
++    bar = [NSWindow frameRectForContentRect:NSMakeRect(0, 0, 1, 0)
++                                  styleMask:[titleBar styleMask]];
++    bar.size.width = frame.size.width;
++    bar.origin.x = frame.origin.x;
++    bar.origin.y = NSMaxY(frame) - menuHeight - bar.size.height;
++    [titleBar setTitle:[[self window] title]];
++    [titleBar setFrame:bar display:YES];
++    [[self window] addChildWindow:titleBar ordered:NSWindowAbove];
++}
++
++- (void) hideTitleBar
++{
++    isAtTopEdge = false;
++    if (!isTitleBarShown) {
++        return;
++    }
++    isTitleBarShown = false;
++    [[self window] removeChildWindow:titleBar];
++    [titleBar orderOut:nil];
++    [self updatePresentation];
++}
++
++/* Returns true if the event is for the bars at the top, not for the guest. */
++- (bool) trackTopEdge:(NSEvent *)event
++{
++    NSRect frame = [[self window] frame];
++    CGFloat y = [event locationInWindow].y;
++
++    if (!isFullscreen) {
++        return false;
++    }
++
++    if (isTitleBarShown) {
++        if (y >= NSMinY([titleBar frame]) - frame.origin.y) {
++            return true;
++        }
++        [self hideTitleBar];
++        if (isAbsoluteEnabled && !isReleased) {
++            [self grabMouse];
++        }
++        return false;
++    }
++
++    /* A mouse that the guest moves by itself has no place on the screen */
++    if (isMouseGrabbed && !isAbsoluteEnabled) {
++        return false;
++    }
++
++    if (y < frame.size.height - 2) {
++        isAtTopEdge = false;
++    } else if (!isAtTopEdge) {
++        isAtTopEdge = true;
++        [NSObject cancelPreviousPerformRequestsWithTarget:self
++                                                 selector:@selector(showTitleBar)
++                                                   object:nil];
++        [self performSelector:@selector(showTitleBar) withObject:nil
++                   afterDelay:isMouseGrabbed ? 0.4 : 0];
++    }
++    return false;
++}
++
++- (void) windowDidGetFocus
++{
++    isReleased = false;
++    /* The pointer is already inside, so mouseEntered may not come */
++    if (isFullscreen) {
++        [self grabMouse];
++    }
++}
++
++- (bool) isFullscreen
++{
++    return isFullscreen;
++}
++
++- (void) fillScreen
++{
++    NSScreen *target = [[self window] screen] ?: [NSScreen mainScreen];
++
++    if (isFullscreen && target) {
++        [[self window] setFrame:[target frame] display:YES];
++    }
++}
++
++- (void) hideFullscreenHint
++{
++    [NSObject cancelPreviousPerformRequestsWithTarget:self
++                                             selector:_cmd object:nil];
++    [fullscreenHint removeFromSuperview];
++    [fullscreenHint release];
++    fullscreenHint = nil;
++}
++
++- (void) layoutFullscreenHint
++{
++    NSRect bounds = [self bounds];
++    /* updateScale may give the view the guest's pixels as its unit */
++    CGFloat scale = bounds.size.height / [self frame].size.height;
++    NSSize size;
++
++    [fullscreenHint setFont:[NSFont systemFontOfSize:20 * scale]];
++    [fullscreenHint sizeToFit];
++    size = [fullscreenHint frame].size;
++    [fullscreenHint setFrameOrigin:NSMakePoint(
++        NSMidX(bounds) - size.width / 2,
++        NSMinY(bounds) + bounds.size.height * 0.8)];
++}
++
++- (void) showFullscreenHint
++{
++    [self hideFullscreenHint];
++    fullscreenHint = [[NSTextField labelWithString:
++        @"  " UC_CTRL_KEY " " UC_ALT_KEY " G  release keyboard and mouse"
++        "      " UC_CTRL_KEY " " UC_ALT_KEY " F  leave fullscreen  "] retain];
++    [fullscreenHint setTextColor:[NSColor whiteColor]];
++    [fullscreenHint setBackgroundColor:[NSColor colorWithWhite:0 alpha:0.75]];
++    [fullscreenHint setDrawsBackground:YES];
++    [self layoutFullscreenHint];
++    [fullscreenHint setWantsLayer:YES];
++    [self addSubview:fullscreenHint];
++    /* above the guest's screen and cursor */
++    [[fullscreenHint layer] setZPosition:2];
++    [self performSelector:@selector(hideFullscreenHint) withObject:nil
++               afterDelay:4];
++}
++
++/*
++ * Cover the whole screen, including the area beside the camera housing. macOS
++ * keeps the windows of its own fullscreen mode out of there, so this is a
++ * window without a title bar instead. It stays in the current space.
++ */
++- (void) toggleFullscreen
++{
++    NSWindow *window = [self window];
++
++    if (!isFullscreen) {
++        windowedFrame = [window frame];
++        windowedStyleMask = [window styleMask];
++        /* Keep the frame that is saved for the next start */
++        windowedAutosaveName = [[window frameAutosaveName] copy];
++        [window setFrameAutosaveName:@""];
++
++        isFullscreen = true;
++        isReleased = false;
++        [window setStyleMask:NSWindowStyleMaskBorderless];
++        [self fillScreen];
++        [window makeKeyAndOrderFront:nil];
++        [self grabMouse];
++        [self updatePresentation];
++        [self showFullscreenHint];
++    } else {
++        [self hideTitleBar];
++        isFullscreen = false;
++        [self hideFullscreenHint];
++        [self ungrabMouse];
++        [self updatePresentation];
++        [window setStyleMask:windowedStyleMask];
++        [window setFrame:windowedFrame display:YES];
++        [window setFrameAutosaveName:windowedAutosaveName];
++        [windowedAutosaveName release];
++        windowedAutosaveName = nil;
++        [self resizeWindow];
++    }
++    [self updateScale];
++    [self updateUIInfo];
++}
++
++- (bool) toggleResizable
++{
++    if (isFullscreen) {
++        /* A borderless window must not be resized at the screen's edges */
++        windowedStyleMask ^= NSWindowStyleMaskResizable;
++        return windowedStyleMask & NSWindowStyleMaskResizable;
++    } else {
++        [[self window] setStyleMask:
++            [[self window] styleMask] ^ NSWindowStyleMaskResizable];
++        [self resizeWindow];
++        return [[self window] styleMask] & NSWindowStyleMaskResizable;
++    }
+ }
+ 
+ /*
+@@ -1341,7 +1677,7 @@ - (bool) handleEventLocked:(NSEvent *)event
+ 
+             // default
+ 
+-            // handle control + alt Key Combos (ctrl+alt+[1..9,g] is reserved for QEMU)
++            // handle control + alt Key Combos (ctrl+alt+[1..9,f,g] is reserved for QEMU)
+             if (([event modifierFlags] & NSEventModifierFlagControl) && ([event modifierFlags] & NSEventModifierFlagOption)) {
+                 NSString *keychar = [event charactersIgnoringModifiers];
+                 if ([keychar length] == 1) {
+@@ -1355,7 +1691,17 @@ - (bool) handleEventLocked:(NSEvent *)event
+ 
+                         // release the mouse grab
+                         case 'g':
+-                            [self ungrabMouse];
++                            [self releaseGrab];
++                            return true;
++
++                        // enter or leave fullscreen, without the BQL
++                        case 'f':
++                            if (![event isARepeat]) {
++                                [self raiseAllKeys];
++                                dispatch_async(dispatch_get_main_queue(), ^{
++                                    [self toggleFullscreen];
++                                });
++                            }
+                             return true;
+                     }
+                 }
+@@ -1468,6 +1814,7 @@ - (void) handleMouseEvent:(NSEvent *)event
+ 
+ - (void) mouseExited:(NSEvent *)event
+ {
++    isAtTopEdge = false;
+     if (isAbsoluteEnabled && isMouseGrabbed) {
+         [self ungrabMouse];
+     }
+@@ -1475,13 +1822,19 @@ - (void) mouseExited:(NSEvent *)event
+ 
+ - (void) mouseEntered:(NSEvent *)event
+ {
+-    if (isAbsoluteEnabled && !isMouseGrabbed) {
++    if ([self trackTopEdge:event]) {
++        return;
++    }
++    if (isAbsoluteEnabled && !isMouseGrabbed && !isReleased) {
+         [self grabMouse];
+     }
+ }
+ 
+ - (void) mouseMoved:(NSEvent *)event
+ {
++    if ([self trackTopEdge:event]) {
++        return;
++    }
+     [self handleMouseEvent:event];
+ }
+ 
+@@ -1518,6 +1871,7 @@ - (void) otherMouseDragged:(NSEvent *)event
+ - (void) mouseUp:(NSEvent *)event
+ {
+     if (!isMouseGrabbed) {
++        isReleased = false;
+         [self grabMouse];
+     }
+ 
+@@ -1534,30 +1888,44 @@ - (void) otherMouseUp:(NSEvent *)event
+     [self handleMouseEvent:event button:INPUT_BUTTON_MIDDLE down:false];
+ }
+ 
++- (void) updateTitle
++{
++    NSString *title = qemu_name ?
++        [NSString stringWithFormat:@"QEMU %s", qemu_name] : @"QEMU";
++
++    if (isMouseGrabbed) {
++        title = [title stringByAppendingString:@" - " COCOA_GRAB_TITLE];
++    }
++    [[self window] setTitle:title];
++}
++
+ - (void) grabMouse
+ {
+     COCOA_DEBUG("QemuCocoaView: grabMouse\n");
+ 
+-    if (qemu_name)
+-        [[self window] setTitle:[NSString stringWithFormat:@"QEMU %s - (Press  " UC_CTRL_KEY " " UC_ALT_KEY " G  to release Mouse)", qemu_name]];
+-    else
+-        [[self window] setTitle:@"QEMU - (Press  " UC_CTRL_KEY " " UC_ALT_KEY " G  to release Mouse)"];
+-    [self hideCursor];
++    /* Hiding the cursor twice would keep it hidden after the release */
++    if (!isMouseGrabbed) {
++        [self hideCursor];
++    }
+     CGAssociateMouseAndMouseCursorPosition(isAbsoluteEnabled);
+     isMouseGrabbed = TRUE; // while isMouseGrabbed = TRUE, QemuCocoaApp sends all events to [cocoaView handleEvent:]
++    [self updateTitle];
++    [self enableEventsTap];
++    [self updatePresentation];
+ }
+ 
+ - (void) ungrabMouse
+ {
+     COCOA_DEBUG("QemuCocoaView: ungrabMouse\n");
+ 
+-    if (qemu_name)
+-        [[self window] setTitle:[NSString stringWithFormat:@"QEMU %s", qemu_name]];
+-    else
+-        [[self window] setTitle:@"QEMU"];
+-    [self unhideCursor];
++    if (isMouseGrabbed) {
++        [self unhideCursor];
++    }
+     CGAssociateMouseAndMouseCursorPosition(TRUE);
+     isMouseGrabbed = FALSE;
++    [self updateTitle];
++    [self enableEventsTap];
++    [self updatePresentation];
+     [self raiseAllButtons];
+     [self endTouches];
+ }
+@@ -1574,7 +1942,7 @@ - (void) notifyMouseModeChange {
+     isAbsoluteEnabled = tIsAbsoluteEnabled;
+ 
+     if (isMouseGrabbed) {
+-        if (isAbsoluteEnabled) {
++        if (isAbsoluteEnabled && !isFullscreen) {
+             [self ungrabMouse];
+         } else {
+             CGAssociateMouseAndMouseCursorPosition(isAbsoluteEnabled);
+@@ -1680,6 +2048,28 @@ - (void) raiseAllButtons
+ 
+ 
+ 
++@interface QemuWindow : NSWindow
++@end
++
++@implementation QemuWindow
++/* Windows without a title bar refuse the focus by default */
++- (BOOL) canBecomeKeyWindow
++{
++    return YES;
++}
++
++- (BOOL) canBecomeMainWindow
++{
++    return YES;
++}
++
++/* Also what the green button in the title bar calls */
++- (void) toggleFullScreen:(id)sender
++{
++    [cocoaView toggleFullscreen];
++}
++@end
++
+ /*
+  ------------------------------------------------------
+     QemuCocoaAppController
+@@ -1734,7 +2124,7 @@ - (id) init
+         }
+ 
+         // create a window
+-        window = [[NSWindow alloc] initWithContentRect:frame
++        window = [[QemuWindow alloc] initWithContentRect:frame
+             styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskClosable
+             backing:NSBackingStoreBuffered defer:NO];
+         if(!window) {
+@@ -1817,15 +2207,24 @@ - (void)windowDidChangeScreen:(NSNotification *)notification
+     [cocoaView updateUIInfo];
+ }
+ 
+-- (void)windowDidEnterFullScreen:(NSNotification *)notification
++/* The resolution changed, or a display was connected or disconnected */
++- (void)applicationDidChangeScreenParameters:(NSNotification *)notification
+ {
+-    [cocoaView grabMouse];
++    [cocoaView fillScreen];
+ }
+ 
+-- (void)windowDidExitFullScreen:(NSNotification *)notification
++- (void)windowDidBecomeKey:(NSNotification *)notification
+ {
+-    [cocoaView resizeWindow];
+-    [cocoaView ungrabMouse];
++    [cocoaView windowDidGetFocus];
++}
++
++- (BOOL)validateMenuItem:(NSMenuItem *)item
++{
++    if ([item action] == @selector(doToggleFullScreen:)) {
++        [item setTitle:[cocoaView isFullscreen] ? @"Exit Fullscreen"
++                                                : @"Enter Fullscreen"];
++    }
++    return YES;
+ }
+ 
+ - (void)windowDidResize:(NSNotification *)notification
+@@ -1847,14 +2246,6 @@ - (BOOL)windowShouldClose:(id)sender
+     return NO;
+ }
+ 
+-- (NSApplicationPresentationOptions) window:(NSWindow *)window
+-                                     willUseFullScreenPresentationOptions:(NSApplicationPresentationOptions)proposedOptions;
+-
+-{
+-    return (proposedOptions & ~(NSApplicationPresentationAutoHideDock | NSApplicationPresentationAutoHideMenuBar)) |
+-           NSApplicationPresentationHideDock | NSApplicationPresentationHideMenuBar;
+-}
+-
+ /*
+  * Called when QEMU goes into the background. Note that
+  * [-NSWindowDelegate windowDidResignKey:] is used here instead of
+@@ -1864,6 +2255,7 @@ - (NSApplicationPresentationOptions) window:(NSWindow *)window
+ - (void) windowDidResignKey: (NSNotification *)aNotification
+ {
+     COCOA_DEBUG("%s\n", __func__);
++    [cocoaView hideTitleBar];
+     [cocoaView ungrabMouse];
+     [cocoaView raiseAllKeys];
+ }
+@@ -1921,11 +2313,9 @@ - (void)showQEMUDoc:(id)sender
+ /* Stretches video to fit host monitor size */
+ - (void)zoomToFit:(id) sender
+ {
+-    NSWindowStyleMask styleMask = [[cocoaView window] styleMask] ^ NSWindowStyleMaskResizable;
++    bool resizable = [cocoaView toggleResizable];
+ 
+-    [[cocoaView window] setStyleMask:styleMask];
+-    [sender setState:styleMask & NSWindowStyleMaskResizable ? NSControlStateValueOn : NSControlStateValueOff];
+-    [cocoaView resizeWindow];
++    [sender setState:resizable ? NSControlStateValueOn : NSControlStateValueOff];
+ }
+ 
+ - (void)toggleZoomInterpolation:(id) sender
+@@ -3027,10 +3417,6 @@ static void cocoa_display_init(DisplayState *ds, DisplayOptions *opts)
+         dcl.ops = &dcl_ops;
+     }
+ 
+-    /* if fullscreen mode is to be used */
+-    if (opts->has_full_screen && opts->full_screen) {
+-        [[cocoaView window] toggleFullScreen: nil];
+-    }
+     if (opts->u.cocoa.has_full_grab && opts->u.cocoa.full_grab) {
+         [controller setFullGrab: nil];
+     }
+@@ -3060,6 +3446,11 @@ static void cocoa_display_init(DisplayState *ds, DisplayOptions *opts)
+         }
+     }
+ 
++    /* if fullscreen mode is to be used; the window's frame is final now */
++    if (opts->has_full_screen && opts->full_screen) {
++        [[cocoaView window] toggleFullScreen: nil];
++    }
++
+     zoom_interpolation = opts->u.cocoa.has_zoom_interpolation &&
+                          opts->u.cocoa.zoom_interpolation;
+ 
