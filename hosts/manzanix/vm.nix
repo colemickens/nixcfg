@@ -28,6 +28,22 @@ let
       # Aurora's are for the real GPU, and its lavapipe collides with Mesa's.
       hardware.graphics.extraPackages = lib.mkForce [ ];
       environment.sessionVariables.MESA_LOADER_DRIVER_OVERRIDE = "zink";
+      # The VM's clock stops while the Mac sleeps, and nothing in the VM notices.
+      # Follow the Mac's clock, which the script passes in as /dev/ptp0, and
+      # step to it no matter how late it is.
+      boot.extraModulePackages = [ config.boot.kernelPackages.virtio-rtc ];
+      services.chrony = {
+        servers = [ ];
+        # Few and recent samples: with more, chrony takes the gap for drift, and
+        # overshoots for half a minute.
+        extraConfig = "refclock PHC /dev/ptp0 poll 0 dpoll -2 maxsamples 4";
+        makestep.limit = -1;
+        enableRTCTrimming = false; # the VM has no RTC
+      };
+      systemd.services.chronyd = {
+        wants = [ "dev-ptp0.device" ];
+        after = [ "dev-ptp0.device" ];
+      };
       # A fixed menu title, for extraConfig below.
       boot.loader.grub.configurationName = name;
       # Share the clipboard with the Mac, over a port that the script adds.
