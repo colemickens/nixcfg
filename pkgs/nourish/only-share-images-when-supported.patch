@@ -1,0 +1,125 @@
+vulkan: only share images when the driver supports it
+
+The `content` image that after-content shaders sample was always created as an
+exportable OPAQUE_FD image. Drivers may not support that, and Venus loses the
+device over it. Ask first, and run those passes inline when it is not supported.
+
+diff -ru a/compositor.expansion/compositor.pipeline/pipeline.execute/execute.offscreen/offscreen.base/offscreen.rs b/compositor.expansion/compositor.pipeline/pipeline.execute/execute.offscreen/offscreen.base/offscreen.rs
+--- a/compositor.expansion/compositor.pipeline/pipeline.execute/execute.offscreen/offscreen.base/offscreen.rs	2027-01-01 23:30:03
++++ b/compositor.expansion/compositor.pipeline/pipeline.execute/execute.offscreen/offscreen.base/offscreen.rs	2027-01-01 23:30:03
+@@ -261,11 +261,11 @@
+                 vk::ImageUsageFlags::COLOR_ATTACHMENT
+                     | vk::ImageUsageFlags::SAMPLED
+                     | vk::ImageUsageFlags::TRANSFER_SRC,
+-                true,
++                device.shareable_images,
+             )?);
+             // Export alongside the allocation: one fd per content image, replaced
+             // only when the image is (resize / format change).
+-            self.content_share = self.target.as_ref().and_then(|t| {
++            self.content_share = self.target.as_ref().filter(|_| device.shareable_images).and_then(|t| {
+                 compositor_kernel_vulkan_memory_external_base::external::export(
+                     device, t.memory, t.size, t.format, t.w, t.h,
+                 )
+@@ -335,9 +335,9 @@
+                 w,
+                 h,
+                 vk::ImageUsageFlags::COLOR_ATTACHMENT | vk::ImageUsageFlags::SAMPLED,
+-                true,
++                device.shareable_images,
+             )?);
+-            self.windows_share = self.windows.as_ref().and_then(|t| {
++            self.windows_share = self.windows.as_ref().filter(|_| device.shareable_images).and_then(|t| {
+                 compositor_kernel_vulkan_memory_external_base::external::export(
+                     device, t.memory, t.size, t.format, t.w, t.h,
+                 )
+diff -ru a/compositor.kernel/kernel.vulkan/vulkan.device/device.factory/factory.base/factory.rs b/compositor.kernel/kernel.vulkan/vulkan.device/device.factory/factory.base/factory.rs
+--- a/compositor.kernel/kernel.vulkan/vulkan.device/device.factory/factory.base/factory.rs	2027-01-01 23:30:03
++++ b/compositor.kernel/kernel.vulkan/vulkan.device/device.factory/factory.base/factory.rs	2027-01-01 23:30:03
+@@ -55,6 +55,40 @@
+     ok
+ }
+ 
++/// Whether an `OPTIMAL` image can be exported as an `OPAQUE_FD` for a second device.
++///
++/// Having `VK_KHR_external_memory_fd` does not promise this: it is a per-image
++/// answer. Venus says no, and creating the image anyway does not fail there, but
++/// loses the device once something draws with it.
++fn probe_shareable_images(instance: &ash::Instance, phd: vk::PhysicalDevice) -> bool {
++    let mut external = vk::PhysicalDeviceExternalImageFormatInfo::default()
++        .handle_type(vk::ExternalMemoryHandleTypeFlags::OPAQUE_FD);
++    let info = vk::PhysicalDeviceImageFormatInfo2::default()
++        .format(vk::Format::B8G8R8A8_UNORM)
++        .ty(vk::ImageType::TYPE_2D)
++        .tiling(vk::ImageTiling::OPTIMAL)
++        .usage(
++            vk::ImageUsageFlags::COLOR_ATTACHMENT
++                | vk::ImageUsageFlags::SAMPLED
++                | vk::ImageUsageFlags::TRANSFER_SRC,
++        )
++        .push_next(&mut external);
++    let mut external_props = vk::ExternalImageFormatProperties::default();
++    let mut props = vk::ImageFormatProperties2::default().push_next(&mut external_props);
++    let supported = unsafe {
++        instance.get_physical_device_image_format_properties2(phd, &info, &mut props)
++    }
++    .is_ok();
++    supported
++        && external_props
++            .external_memory_properties
++            .external_memory_features
++            .contains(
++                vk::ExternalMemoryFeatureFlags::EXPORTABLE
++                    | vk::ExternalMemoryFeatureFlags::IMPORTABLE,
++            )
++}
++
+ pub struct VulkanDevice {
+     pub device: ash::Device,
+     pub queue_family_index: u32,
+@@ -78,6 +112,9 @@
+     /// probed and enabled the same way descriptor indexing is, and a bundle
+     /// declaring `storage` is refused where it is absent.
+     pub storage_writes: bool,
++    /// Whether images can be shared with a second device, see
++    /// [`probe_shareable_images`]. False keeps the passes that need it inline.
++    pub shareable_images: bool,
+ }
+ 
+ #[derive(Debug, thiserror::Error)]
+@@ -184,9 +221,12 @@
+             .map_err(|e| DeviceError::Create(format!("{e}")))?
+     };
+ 
++    let shareable_images = probe_shareable_images(instance, phd.handle());
++
+     info!(
+         "vulkan logical device created (queue family {queue_family_index}, \
+-         descriptor_indexing={descriptor_indexing}, storage_writes={storage_writes})"
++         descriptor_indexing={descriptor_indexing}, storage_writes={storage_writes}, \
++         shareable_images={shareable_images})"
+     );
+     Ok(VulkanDevice {
+         device,
+@@ -195,5 +235,6 @@
+         instance: instance.clone(),
+         descriptor_indexing,
+         storage_writes,
++        shareable_images,
+     })
+ }
+diff -ru a/compositor.kernel/kernel.vulkan/vulkan.renderer/renderer.core/core.base/renderer/state.rs b/compositor.kernel/kernel.vulkan/vulkan.renderer/renderer.core/core.base/renderer/state.rs
+--- a/compositor.kernel/kernel.vulkan/vulkan.renderer/renderer.core/core.base/renderer/state.rs	2027-01-01 23:30:03
++++ b/compositor.kernel/kernel.vulkan/vulkan.renderer/renderer.core/core.base/renderer/state.rs	2027-01-01 23:30:03
+@@ -345,8 +345,9 @@
+     /// cached texture whose shareability no longer matches, so each surface
+     /// reallocates correctly on its next commit, in both directions.
+     pub(crate) fn wants_shared_shm(&self) -> bool {
+-        compositor_pipeline_abi_seam_base::base::Requires::from_bits(self.facts.requires)
+-            .textures()
++        self.dev.shareable_images
++            && compositor_pipeline_abi_seam_base::base::Requires::from_bits(self.facts.requires)
++                .textures()
+     }
+ 
+     pub(crate) fn context_id_value(&self) -> ContextId<VulkanTexture> {

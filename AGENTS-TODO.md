@@ -187,6 +187,22 @@ the same commit that resolves it.
 - **How to undo**: remove the patch and its line in `default.nix`, set the scale
   the new way, and delete this item.
 
+## Drop the patch that makes Nourish ask before sharing images
+
+- **Added**: 2027-01-01
+- **Where**: `pkgs/nourish/only-share-images-when-supported.patch`, applied in
+  `pkgs/nourish/default.nix`.
+- **Why**: picking a shader that needs the composited scene, such as
+  `mp-grayscale`, crashed Nourish in manzanix's VM. Nourish creates that image as
+  an exportable `OPAQUE_FD` image without asking whether the driver can do that.
+  Venus says it can't, but lets the image be created. The host can't give it
+  memory, and Metal then times out on the work that draws into it. Not reported
+  by us.
+- **Undo when** Nourish checks `vkGetPhysicalDeviceImageFormatProperties2` itself
+  before it exports `content`.
+- **How to undo**: remove the patch and its line in `default.nix`, and delete
+  this item.
+
 ## Drop the patches for a dead render server in manzanix's VM
 
 - **Added**: 2027-01-01
