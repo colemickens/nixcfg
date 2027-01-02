@@ -1,0 +1,77 @@
+Let the Vulkan renderer show frames through a driver without modifiers, such as
+virtio-gpu: allocate them as LINEAR instead of failing with NoSupportedPlaneFormat.
+See AGENTS-TODO.md.
+
+diff --git a/vendor/smithay/src/backend/drm/compositor/mod.rs b/vendor/smithay/src/backend/drm/compositor/mod.rs
+index 2844d15..284cb04 100644
+--- a/vendor/smithay/src/backend/drm/compositor/mod.rs
++++ b/vendor/smithay/src/backend/drm/compositor/mod.rs
+@@ -1515,10 +1515,14 @@ where
+             .map(|fmt| fmt.modifier)
+             .collect::<IndexSet<_>>();
+ 
+-        let swapchain_modifiers = plane_modifiers
+-            .intersection(&modifiers)
+-            .copied()
+-            .collect::<Vec<_>>();
++        let swapchain_modifiers = if needs_explicit_linear(&plane_modifiers, &modifiers) {
++            vec![DrmModifier::Linear]
++        } else {
++            plane_modifiers
++                .intersection(&modifiers)
++                .copied()
++                .collect::<Vec<_>>()
++        };
+ 
+         if swapchain_modifiers.is_empty() {
+             return Err((allocator, FrameError::NoSupportedPlaneFormat));
+@@ -1661,20 +1665,20 @@ where
+         }
+ 
+         let formats = {
+-            // Special case: if a format supports explicit LINEAR (but no implicit Modifiers)
+-            // and the other doesn't support any modifier, force Implicit.
++            if needs_explicit_linear(&plane_modifiers, &renderer_modifiers) {
++                vec![DrmFormat {
++                    code,
++                    modifier: DrmModifier::Linear,
++                }]
++            }
++            // Special case: if the plane supports explicit LINEAR (but no implicit Modifiers)
++            // and the renderer doesn't support any modifier, force Implicit.
+             // This should at least result in a working pipeline possibly with a linear buffer,
+             // but we cannot be sure.
+-            if (plane_formats.len() == 1
+-                && plane_formats.iter().next().unwrap().modifier == DrmModifier::Invalid
+-                && renderer_formats
+-                    .iter()
+-                    .all(|x| x.modifier != DrmModifier::Invalid)
+-                && renderer_formats.iter().any(|x| x.modifier == DrmModifier::Linear))
+-                || (renderer_formats.len() == 1
+-                    && renderer_formats.first().unwrap().modifier == DrmModifier::Invalid
+-                    && plane_formats.iter().all(|x| x.modifier != DrmModifier::Invalid)
+-                    && plane_formats.iter().any(|x| x.modifier == DrmModifier::Linear))
++            else if renderer_formats.len() == 1
++                && renderer_formats.first().unwrap().modifier == DrmModifier::Invalid
++                && plane_formats.iter().all(|x| x.modifier != DrmModifier::Invalid)
++                && plane_formats.iter().any(|x| x.modifier == DrmModifier::Linear)
+             {
+                 vec![DrmFormat {
+                     code,
+@@ -4482,3 +4486,16 @@ fn drm_compositor_is_send() {
+     is_send::<DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, (), DrmDeviceFd>>(
+     );
+ }
++
++/// Whether the plane takes no modifiers, and the renderer needs them but can use LINEAR.
++///
++/// This is the case for a renderer on Vulkan with a driver like virtio-gpu, which
++/// has no `DRM_CAP_ADDFB2_MODIFIERS`. The buffer then has to be allocated as LINEAR, as the
++/// renderer can't import one without a modifier. Adding the framebuffer falls back to
++/// the api without modifiers, where drivers expect a linear buffer.
++fn needs_explicit_linear(plane: &IndexSet<DrmModifier>, renderer: &IndexSet<DrmModifier>) -> bool {
++    !plane.is_empty()
++        && plane.iter().all(|modifier| *modifier == DrmModifier::Invalid)
++        && !renderer.contains(&DrmModifier::Invalid)
++        && renderer.contains(&DrmModifier::Linear)
++}

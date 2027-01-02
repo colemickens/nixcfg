@@ -1,0 +1,865 @@
+diff --git a/compositor.expansion/compositor.y5/y5.graphic/graphic.capture/capture.interface/interface.rs b/compositor.expansion/compositor.y5/y5.graphic/graphic.capture/capture.interface/interface.rs
+index f05c723..6727635 100644
+--- a/compositor.expansion/compositor.y5/y5.graphic/graphic.capture/capture.interface/interface.rs
++++ b/compositor.expansion/compositor.y5/y5.graphic/graphic.capture/capture.interface/interface.rs
+@@ -209,7 +209,7 @@ fn start_setup(state: &mut Loop, renderer: &mut GlesRenderer) {
+         TargetKind::FullScreen
+     };
+ 
+-    let overlay = SetupOverlay::new(sw, sh, CaptureMedia::Screenshot, kind, preselect);
++    let overlay = SetupOverlay::new(ui(sw), ui(sh), CaptureMedia::Screenshot, kind, preselect);
+     let handle = load_snapshot(
+         state,
+         renderer,
+@@ -443,14 +443,14 @@ fn begin_active(state: &mut Loop, renderer: &mut GlesRenderer) {
+     let crop_ov = indicator_rect(state, &target, sw, sh).unwrap_or(OverlayRect {
+         x: 0,
+         y: 0,
+-        w: sw,
+-        h: sh,
++        w: ui(sw),
++        h: ui(sh),
+     });
+ 
+     let dim = load(
+         state,
+         renderer,
+-        RegionDim::new(sw, sh, crop_ov),
++        RegionDim::new(ui(sw), ui(sh), crop_ov),
+         full_rect(sw, sh),
+         IcedSpace::Screen,
+         (Layer::CAPTURE_DIM | Layer::CAPTURE_PASSTHROUGH).bits(),
+@@ -462,7 +462,7 @@ fn begin_active(state: &mut Loop, renderer: &mut GlesRenderer) {
+     let border = load(
+         state,
+         renderer,
+-        RegionBorder::new(sw, sh, crop_ov),
++        RegionBorder::new(ui(sw), ui(sh), crop_ov),
+         full_rect(sw, sh),
+         IcedSpace::Screen,
+         (Layer::SCENE | Layer::CAPTURE_PASSTHROUGH).bits(),
+@@ -476,7 +476,7 @@ fn begin_active(state: &mut Loop, renderer: &mut GlesRenderer) {
+     // on whichever monitor the cursor is on — not just the origin.
+     for (key, (ow, _oh)) in output_sizes(state) {
+         let stop_rect = Rectangle::new(
+-            Point::from((ow - STOP_W - 12, 12)),
++            Point::from((ui(ow) - STOP_W - 12, 12)),
+             Size::from((STOP_W, STOP_H)),
+         );
+         let stop = load(
+@@ -702,7 +702,7 @@ fn begin_saving(state: &mut Loop, renderer: &mut GlesRenderer) {
+ 
+     let (sw, sh) = output_size(state);
+     let rect = Rectangle::new(
+-        Point::from(((sw - DIALOG_W) / 2, (sh - DIALOG_H) / 2)),
++        Point::from(((ui(sw) - DIALOG_W) / 2, (ui(sh) - DIALOG_H) / 2)),
+         Size::from((DIALOG_W, DIALOG_H)),
+     );
+     let label = match media {
+@@ -808,7 +808,7 @@ fn show_capture_error(state: &mut Loop, renderer: &mut GlesRenderer, message: &s
+     state.inner.kernel.get_mut(&compositor_orchestration_driver_capture_base::base::CAPTURE_MUT).phase = CapturePhase::Idle;
+     let (sw, sh) = output_size(state);
+     let rect = Rectangle::new(
+-        Point::from(((sw - DIALOG_W) / 2, (sh - DIALOG_H) / 2)),
++        Point::from(((ui(sw) - DIALOG_W) / 2, (ui(sh) - DIALOG_H) / 2)),
+         Size::from((DIALOG_W, DIALOG_H)),
+     );
+     let dlg = load(
+@@ -901,7 +901,7 @@ fn begin_encoding(
+     close_save_dialog(state);
+     let (sw, sh) = output_size(state);
+     let rect = Rectangle::new(
+-        Point::from(((sw - DIALOG_W) / 2, (sh - DIALOG_H) / 2)),
++        Point::from(((ui(sw) - DIALOG_W) / 2, (ui(sh) - DIALOG_H) / 2)),
+         Size::from((DIALOG_W, DIALOG_H)),
+     );
+     let dlg = load(
+@@ -968,7 +968,7 @@ fn poll_encoding(state: &mut Loop, renderer: &mut GlesRenderer) {
+ fn respawn_save_dialog(state: &mut Loop, renderer: &mut GlesRenderer, lossless: PathBuf) {
+     let (sw, sh) = output_size(state);
+     let rect = Rectangle::new(
+-        Point::from(((sw - DIALOG_W) / 2, (sh - DIALOG_H) / 2)),
++        Point::from(((ui(sw) - DIALOG_W) / 2, (ui(sh) - DIALOG_H) / 2)),
+         Size::from((DIALOG_W, DIALOG_H)),
+     );
+     let dlg = load_snapshot(
+@@ -1135,7 +1135,7 @@ fn video_keepalive(state: &mut Loop, renderer: &mut GlesRenderer) {
+ fn spawn_dialog(state: &mut Loop, renderer: &mut GlesRenderer, deadline: Instant) {
+     let (sw, sh) = output_size(state);
+     let rect = Rectangle::new(
+-        Point::from(((sw - DIALOG_W) / 2, (sh - DIALOG_H) / 2)),
++        Point::from(((ui(sw) - DIALOG_W) / 2, (ui(sh) - DIALOG_H) / 2)),
+         Size::from((DIALOG_W, DIALOG_H)),
+     );
+     let dialog = load(
+@@ -1230,8 +1230,8 @@ fn indicator_rect(state: &Loop, target: &CaptureTarget, sw: i32, sh: i32) -> Opt
+             return Some(OverlayRect {
+                 x: 0,
+                 y: 0,
+-                w: sw,
+-                h: sh,
++                w: ui(sw),
++                h: ui(sh),
+             });
+         }
+         CaptureTarget::ScreenRegion(r) => *r,
+@@ -1378,20 +1378,29 @@ fn rects_overlap(a: Rectangle<i32, Logical>, b: Rectangle<i32, Logical>) -> bool
+ // ---------------------------------------------------------------------------
+ 
+ fn full_rect(w: i32, h: i32) -> Rectangle<i32, Physical> {
+-    Rectangle::new(Point::from((0, 0)), Size::from((w, h)))
++    Rectangle::new(Point::from((0, 0)), Size::from((ui(w), ui(h))))
+ }
+ 
++/// A physical output length in UI pixels, which screen-space surfaces use.
++fn ui(physical: i32) -> i32 {
++    compositor_monitor_compositor_iced_base::ui_size(Size::from((physical, physical))).w
++}
++
++/// Captured rects are physical, the overlay that shows and picks them uses UI pixels.
+ fn to_overlay(r: Rectangle<i32, Physical>) -> OverlayRect {
++    let scale = compositor_monitor_compositor_iced_base::ui_scale();
++    let ui = |v: i32| (v as f64 / scale).round() as i32;
+     OverlayRect {
+-        x: r.loc.x,
+-        y: r.loc.y,
+-        w: r.size.w,
+-        h: r.size.h,
++        x: ui(r.loc.x),
++        y: ui(r.loc.y),
++        w: ui(r.size.w),
++        h: ui(r.size.h),
+     }
+ }
+ 
+ fn from_overlay(r: OverlayRect) -> Rectangle<i32, Physical> {
+-    Rectangle::new(Point::from((r.x, r.y)), Size::from((r.w, r.h)))
++    let px = compositor_monitor_compositor_iced_base::to_physical;
++    Rectangle::new(Point::from((px(r.x), px(r.y))), Size::from((px(r.w), px(r.h))))
+ }
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/compositor.expansion/compositor.y5/y5.guide/guide.help/help.create/create.rs b/compositor.expansion/compositor.y5/y5.guide/guide.help/help.create/create.rs
+index 519c27b..a8438af 100644
+--- a/compositor.expansion/compositor.y5/y5.guide/guide.help/help.create/create.rs
++++ b/compositor.expansion/compositor.y5/y5.guide/guide.help/help.create/create.rs
+@@ -39,6 +39,7 @@ pub fn per_frame(state: &mut Loop, renderer: &mut GlesRenderer, size: Size<i32,
+ 
+ /// Centred, clamped to the output so a small monitor still shows the whole card.
+ fn rect(size: Size<i32, Physical>) -> Rectangle<i32, Physical> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     let (w, h) = (HELP_W.min(size.w), HELP_H.min(size.h));
+     Rectangle::new(Point::from((((size.w - w) / 2).max(0), ((size.h - h) / 2).max(0))), Size::new(w, h))
+ }
+diff --git a/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.create/create.rs b/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.create/create.rs
+index b8af76e..7efbdd1 100644
+--- a/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.create/create.rs
++++ b/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.create/create.rs
+@@ -17,7 +17,7 @@ use compositor_support_world_order_track_base::base::DrawLayer;
+ use compositor_y5_guide_interface_surface::surface;
+ use compositor_y5_guide_menu_tip::GuideTip;
+ use compositor_y5_guide_menu_view::{GuideMenu, GuideMessage};
+-use compositor_y5_guide_state_base::state::{menu_buffer, world_loc, MENU_SUPERSAMPLE, TIP_H, TIP_W};
++use compositor_y5_guide_state_base::state::{menu_buffer, menu_factor, world_loc, MENU_SUPERSAMPLE, TIP_H, TIP_W};
+ 
+ pub fn per_frame(state: &mut Loop, renderer: &mut GlesRenderer) {
+     let want = state.inner.guide().menu_at;
+@@ -65,7 +65,7 @@ fn create(state: &mut Loop, renderer: &mut GlesRenderer, at: (f64, f64)) {
+         reg.set_zoom_lock_by_id(handle.id, Some(MENU_SUPERSAMPLE));
+         // Matching iced factor: the UI still lays out at MENU_W×MENU_H logical,
+         // it is just rasterized into the larger buffer.
+-        reg.request_resize_scaled_by_id(handle.id, size, MENU_SUPERSAMPLE);
++        reg.request_resize_scaled_by_id(handle.id, size, menu_factor());
+         reg.create_tooltip(&gpu.as_str(), GuideTip::new(), renderer, Size::from((TIP_W, TIP_H)), Layer::SCENE.bits())
+             .ok()
+             .map(|h| h.id)
+diff --git a/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.hover/hover.rs b/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.hover/hover.rs
+index ee98d84..51db897 100644
+--- a/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.hover/hover.rs
++++ b/compositor.expansion/compositor.y5/y5.guide/guide.menu/menu.hover/hover.rs
+@@ -39,9 +39,10 @@ pub fn per_frame(state: &mut Loop, size: Size<i32, Physical>) {
+                 // Centred on the menu, hanging just below it. The menu's own
+                 // on-screen width is constant (it is counter-scaled), so the
+                 // stored MENU_W is the right half-width to centre against.
++                let menu_at = compositor_monitor_compositor_iced_base::ui_point(top_left.x, top_left.y);
+                 let pos = Point::from((
+-                    (top_left.x + (compositor_y5_guide_state_base::state::MENU_W as f64) / 2.0 - (TIP_W as f64) / 2.0).round() as i32,
+-                    (top_left.y + (MENU_H + TIP_GAP) as f64).round() as i32,
++                    menu_at.x + (compositor_y5_guide_state_base::state::MENU_W - TIP_W) / 2,
++                    menu_at.y + MENU_H + TIP_GAP,
+                 ));
+                 if last.as_ref() != Some(&label) {
+                     let _ = reg.dispatch_message(IcedHandle::<GuideTip>::from_id(tip), GuideTipMessage::Set(label.clone()));
+diff --git a/compositor.expansion/compositor.y5/y5.guide/guide.shader/shader.create/create.rs b/compositor.expansion/compositor.y5/y5.guide/guide.shader/shader.create/create.rs
+index eaad93f..388458a 100644
+--- a/compositor.expansion/compositor.y5/y5.guide/guide.shader/shader.create/create.rs
++++ b/compositor.expansion/compositor.y5/y5.guide/guide.shader/shader.create/create.rs
+@@ -58,6 +58,7 @@ pub fn per_frame(state: &mut Loop, renderer: &mut GlesRenderer, size: Size<i32,
+ /// Right-anchored with a margin, clamped to the output so a small monitor still
+ /// shows the whole panel.
+ fn rect(size: Size<i32, Physical>) -> Rectangle<i32, Physical> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     const MARGIN: i32 = 24;
+     let (w, h) = (SHADER_W.min(size.w), SHADER_H.min(size.h));
+     Rectangle::new(
+diff --git a/compositor.expansion/compositor.y5/y5.guide/guide.state/state.base/state.rs b/compositor.expansion/compositor.y5/y5.guide/guide.state/state.base/state.rs
+index 05cbab3..11688e8 100644
+--- a/compositor.expansion/compositor.y5/y5.guide/guide.state/state.base/state.rs
++++ b/compositor.expansion/compositor.y5/y5.guide/guide.state/state.base/state.rs
+@@ -24,11 +24,16 @@ pub const MENU_H: i32 = 48;
+ /// fine. Costs one 500×96 buffer instead of 250×48, allocated once.
+ pub const MENU_SUPERSAMPLE: f32 = 2.0;
+ 
++/// The iced scale of the menu's texture: the display scale times the supersample.
++pub fn menu_factor() -> f32 {
++    compositor_monitor_compositor_iced_base::ui_scale() as f32 * MENU_SUPERSAMPLE
++}
++
+ /// The menu's dmabuf size: the on-screen size times the supersample factor.
+ pub fn menu_buffer() -> Size<i32, Physical> {
+     Size::from((
+-        ((MENU_W as f32) * MENU_SUPERSAMPLE).round() as i32,
+-        ((MENU_H as f32) * MENU_SUPERSAMPLE).round() as i32,
++        ((MENU_W as f32) * menu_factor()).round() as i32,
++        ((MENU_H as f32) * menu_factor()).round() as i32,
+     ))
+ }
+ 
+@@ -103,7 +108,7 @@ pub static GUIDE_MUT: TokenMut<GuideState> = TokenMut::new(&GUIDE);
+ pub fn world_loc(anchor: (f64, f64), scale: f64, zoom: f64) -> Point<i32, Physical> {
+     let z = zoom.max(MIN_ZOOM);
+     Point::from((
+-        (anchor.0 * scale - (MENU_W as f64) / z / 2.0).round() as i32,
+-        (anchor.1 * scale + CURSOR_DY / z).round() as i32,
++        (anchor.0 * scale - (MENU_W as f64) * scale / z / 2.0).round() as i32,
++        (anchor.1 * scale + CURSOR_DY * scale / z).round() as i32,
+     ))
+ }
+diff --git a/compositor.expansion/compositor.y5/y5.launcher/launcher.interface/interface.base/interface.rs b/compositor.expansion/compositor.y5/y5.launcher/launcher.interface/interface.base/interface.rs
+index d21fea9..f66fad5 100644
+--- a/compositor.expansion/compositor.y5/y5.launcher/launcher.interface/interface.base/interface.rs
++++ b/compositor.expansion/compositor.y5/y5.launcher/launcher.interface/interface.base/interface.rs
+@@ -32,7 +32,7 @@ pub fn start(_loop: &mut Loop, renderer: &mut GlesRenderer) {
+     // let y = ((screen_size.h / 2.0) - (height as f64 / 2.0)).round() as i32;
+ 
+     let mode = output.current_mode().unwrap_or_else(|| abort!("output has mode"));
+-    let screen_size_physical = mode.size; // Size<i32, Physical>
++    let screen_size_physical = compositor_monitor_compositor_iced_base::ui_size(mode.size);
+ 
+     let width = 800;
+     let height = 800;
+diff --git a/compositor.expansion/compositor.y5/y5.lock/lock.interface/interface.base/surface.rs b/compositor.expansion/compositor.y5/y5.lock/lock.interface/interface.base/surface.rs
+index 1a34cec..4c2c01b 100644
+--- a/compositor.expansion/compositor.y5/y5.lock/lock.interface/interface.base/surface.rs
++++ b/compositor.expansion/compositor.y5/y5.lock/lock.interface/interface.base/surface.rs
+@@ -14,6 +14,7 @@ pub(crate) fn create(
+     renderer: &mut GlesRenderer,
+     size: Size<i32, Physical>,
+ ) -> Option<IcedHandle<LockSurface>> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     let width = 360;
+     let height = 300;
+     let x = (size.w / 2 - width / 2);
+diff --git a/compositor.expansion/compositor.y5/y5.notify/notify.present/present.base/base.rs b/compositor.expansion/compositor.y5/y5.notify/notify.present/present.base/base.rs
+index a10041c..bb210de 100644
+--- a/compositor.expansion/compositor.y5/y5.notify/notify.present/present.base/base.rs
++++ b/compositor.expansion/compositor.y5/y5.notify/notify.present/present.base/base.rs
+@@ -74,7 +74,8 @@ pub fn tick(
+     let size = screen.size;
+     let travel = (registry::HEIGHT + MARGIN) as f32 * shown(raised.elapsed().as_secs_f32(), ttl);
+     let Some(reg) = p.registry.as_mut() else { return (None, taken) };
+-    reg.set_location(handle, Point::from(((size.w - width) / 2, size.h - travel.round() as i32)));
++    let ui = compositor_monitor_compositor_iced_base::ui_size(size);
++    reg.set_location(handle, Point::from(((ui.w - width) / 2, ui.h - travel.round() as i32)));
+     // Every pill renders (the registry is one), but only THIS output's is handed back.
+     let elements = reg
+         .render_all(render_node, renderer, Transform { zoom: 1.0, position: Point::new(0.0, 0.0) }, size.to_f64(), Layer::GLOBAL_SCREEN.bits())
+diff --git a/compositor.expansion/compositor.y5/y5.notify/notify.present/present.registry/registry.rs b/compositor.expansion/compositor.y5/y5.notify/notify.present/present.registry/registry.rs
+index 31a1014..61ddc10 100644
+--- a/compositor.expansion/compositor.y5/y5.notify/notify.present/present.registry/registry.rs
++++ b/compositor.expansion/compositor.y5/y5.notify/notify.present/present.registry/registry.rs
+@@ -63,6 +63,7 @@ pub fn pill<'p>(
+     renderer: &mut GlesRenderer,
+     node: &str,
+ ) -> Option<&'p Pill> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     let Presenter { registry, pills, .. } = p;
+     if !pills.contains_key(output) {
+         let width = ((message.len() as i32 * CHAR_W) + PAD_W).clamp(MIN_W, (size.w - 40).max(MIN_W));
+diff --git a/compositor.expansion/compositor.y5/y5.osk/osk.board/board.create/create.rs b/compositor.expansion/compositor.y5/y5.osk/osk.board/board.create/create.rs
+index c8a1394..dc88f8c 100644
+--- a/compositor.expansion/compositor.y5/y5.osk/osk.board/board.create/create.rs
++++ b/compositor.expansion/compositor.y5/y5.osk/osk.board/board.create/create.rs
+@@ -137,6 +137,7 @@ const OSK_MIN_ZOOM: f64 = 0.15;
+ 
+ /// World-mode surface size — fixed, independent of zoom (see `OSK_WORLD_W`).
+ fn world_size(mult: f64) -> Size<i32, Physical> {
++    let mult = mult * compositor_monitor_compositor_iced_base::ui_scale();
+     Size::new(
+         (OSK_WORLD_W * mult).round().max(1.0) as i32,
+         (OSK_WORLD_H * mult).round().max(1.0) as i32,
+@@ -156,7 +157,7 @@ fn world_loc(state: &Loop, mult: f64) -> Point<i32, Physical> {
+     let vp_half_h = (screen_h * 0.5) / (scale * zoom);
+     let top_world_y = cam.y + vp_half_h * 0.30;
+     Point::new(
+-        (cam.x * scale - OSK_WORLD_W * mult / zoom / 2.0).round() as i32,
++        (cam.x * scale - OSK_WORLD_W * mult * scale / zoom / 2.0).round() as i32,
+         (top_world_y * scale).round() as i32,
+     )
+ }
+@@ -164,6 +165,7 @@ fn world_loc(state: &Loop, mult: f64) -> Point<i32, Physical> {
+ /// Screen bottom bar: full width (small side margin), ~42% of the output height
+ /// scaled by the user's `osk_size`.
+ fn rect(size: Size<i32, Physical>, size_mult: f64) -> Rectangle<i32, Physical> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     let h = ((size.h as f64) * 0.42 * size_mult).round() as i32;
+     let margin = ((size.w as f64) * 0.02).round() as i32;
+     let w = (size.w - 2 * margin).max(1);
+diff --git a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.hover/hover.rs b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.hover/hover.rs
+index f25501a..19ea9b1 100644
+--- a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.hover/hover.rs
++++ b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.hover/hover.rs
+@@ -27,7 +27,7 @@ use compositor_y5_overview_draw_icon::{icon, IconSource};
+ use compositor_y5_overview_draw_label::label;
+ use compositor_y5_overview_state_base::base::MENU_BAR_HEIGHT;
+ 
+-/// Card size in physical px. Fixed: the title is ellipsized to fit rather than
++/// Card size in UI px. Fixed: the title is ellipsized to fit rather than
+ /// the surface being reallocated per window.
+ const CARD_W: i32 = 320;
+ const CARD_H: i32 = 40;
+@@ -75,9 +75,15 @@ pub fn per_frame(state: &mut Loop, renderer: &mut GlesRenderer, size: Size<i32,
+     let content = (uuid, label::title_of(&window), resolved);
+     // Bottom-centred on the cell, then held inside the overlay (a cell can be
+     // scrolled half off-screen, and a narrow cell is narrower than the card).
++    // The cell is in physical pixels, the card in UI ones.
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
++    let bottom = compositor_monitor_compositor_iced_base::ui_point(
++        cell.loc.x as f64 + cell.size.w as f64 / 2.0,
++        (cell.loc.y + cell.size.h) as f64,
++    );
+     let at = Point::<i32, Physical>::from((
+-        (cell.loc.x + (cell.size.w - CARD_W) / 2).clamp(0, (size.w - CARD_W).max(0)),
+-        (cell.loc.y + cell.size.h - CARD_H - CARD_INSET)
++        (bottom.x - CARD_W / 2).clamp(0, (size.w - CARD_W).max(0)),
++        (bottom.y - CARD_H - CARD_INSET)
+             .clamp(MENU_BAR_HEIGHT, (size.h - CARD_H).max(MENU_BAR_HEIGHT)),
+     ));
+ 
+diff --git a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/crate.json b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/crate.json
+index 2859df1..ce762da 100644
+--- a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/crate.json
++++ b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/crate.json
+@@ -1,6 +1,7 @@
+ {
+   "deps": [
+     "smithay",
++    "compositor_model_environment_preference_base",
+     "compositor_orchestration_core_state_base",
+     "compositor_y5_overview_state_base",
+     "compositor_y5_overview_draw_grid",
+diff --git a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/plan.rs b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/plan.rs
+index a16f18e..66982a8 100644
+--- a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/plan.rs
++++ b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.plan/plan.rs
+@@ -41,12 +41,16 @@ pub fn plan(state: &mut Loop, size: Size<i32, Physical>) -> Vec<(Window, Rectang
+         })
+         .collect();
+ 
++    // The cells are in physical pixels, the constants in UI ones.
++    let ui_scale = compositor_model_environment_preference_base::base::output_scale();
++    let px = |ui: i32| (ui as f64 * ui_scale).round() as i32;
++    let (bar, margin) = (px(MENU_BAR_HEIGHT), px(GRID_MARGIN));
+     let area = Rectangle::new(
+-        Point::from((0, MENU_BAR_HEIGHT)),
+-        Size::from((size.w, (size.h - MENU_BAR_HEIGHT).max(1))),
++        Point::from((0, bar)),
++        Size::from((size.w, (size.h - bar).max(1))),
+     );
+-    let inner_h = (area.size.h - 2 * GRID_MARGIN).max(1);
+-    let inner_w = (area.size.w - 2 * GRID_MARGIN).max(1);
++    let inner_h = (area.size.h - 2 * margin).max(1);
++    let inner_w = (area.size.w - 2 * margin).max(1);
+     // DON'T fill the screen. Size cells by the windows' REALIZED OCCUPANCY — total
+     // grid footprint (area = cell_h² · Σaspect, so wide windows count for more than
+     // narrow ones) — targeting a fraction of the viewport AREA, solved for cell_h.
+@@ -64,7 +68,7 @@ pub fn plan(state: &mut Loop, size: Size<i32, Physical>) -> Vec<(Window, Rectang
+     let (cells, content_h) = grid::layout(
+         area,
+         &aspects,
+-        GridParams { gap: GRID_GAP, cell_height: cell_h, margin: GRID_MARGIN, max_cols: 5 },
++        GridParams { gap: px(GRID_GAP), cell_height: cell_h, margin, max_cols: 5 },
+     );
+ 
+     // Clamp scroll to the overflow; write it back so the axis handler accumulates
+diff --git a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.settings/settings.rs b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.settings/settings.rs
+index 45e9eb8..d09881d 100644
+--- a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.settings/settings.rs
++++ b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.settings/settings.rs
+@@ -43,6 +43,7 @@ thread_local! {
+ /// Screen rect for the settings surface at the given output size: full width,
+ /// below the menu bar. Single source of truth for `create` and the resize check.
+ fn settings_rect(size: Size<i32, Physical>) -> Rectangle<i32, Physical> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     Rectangle::new(Point::from((0, MENU_BAR_HEIGHT)), Size::from((size.w, (size.h - MENU_BAR_HEIGHT).max(1))))
+ }
+ 
+diff --git a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.status/status.rs b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.status/status.rs
+index c30a9cb..0fc4b36 100644
+--- a/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.status/status.rs
++++ b/compositor.expansion/compositor.y5/y5.overview/overview.draw/draw.status/status.rs
+@@ -52,7 +52,7 @@ fn resize_menu(state: &mut Loop, size: Size<i32, Physical>) {
+     let drifted = MENU_W.with(|w| { let mut w = w.borrow_mut(); if *w != Some(size.w) { *w = Some(size.w); true } else { false } });
+     if drifted {
+         if let Some(reg) = state.inner.surface_mut().registry.as_mut() {
+-            reg.request_resize_by_id(menu, Size::from((size.w, MENU_BAR_HEIGHT)));
++            reg.request_resize_by_id(menu, Size::from((compositor_monitor_compositor_iced_base::ui_size(size).w, MENU_BAR_HEIGHT)));
+         }
+     }
+ }
+diff --git a/compositor.expansion/compositor.y5/y5.overview/overview.interface/interface.surface/surface.rs b/compositor.expansion/compositor.y5/y5.overview/overview.interface/interface.surface/surface.rs
+index ba21c3f..8452987 100644
+--- a/compositor.expansion/compositor.y5/y5.overview/overview.interface/interface.surface/surface.rs
++++ b/compositor.expansion/compositor.y5/y5.overview/overview.interface/interface.surface/surface.rs
+@@ -43,7 +43,9 @@ pub fn open(state: &mut Loop, renderer: &mut GlesRenderer) {
+         // Size the menu bar for the ACTIVE monitor (the one the user is on), not the
+         // primary — screen-space surfaces live on the active output.
+         let output = state.inner.active_output();
+-        output.current_mode().unwrap_or_else(|| abort!("output has a mode")).size
++        compositor_monitor_compositor_iced_base::ui_size(
++            output.current_mode().unwrap_or_else(|| abort!("output has a mode")).size,
++        )
+     };
+ 
+     let rect = Rectangle::new(Point::new(0, 0), Size::new(screen.w, MENU_BAR_HEIGHT));
+diff --git a/compositor.expansion/compositor.y5/y5.picker/picker.surface/surface.create/create.rs b/compositor.expansion/compositor.y5/y5.picker/picker.surface/surface.create/create.rs
+index 9bf60d3..7d91451 100644
+--- a/compositor.expansion/compositor.y5/y5.picker/picker.surface/surface.create/create.rs
++++ b/compositor.expansion/compositor.y5/y5.picker/picker.surface/surface.create/create.rs
+@@ -23,6 +23,7 @@ pub fn create(
+     renderer: &mut GlesRenderer,
+     size: Size<i32, Physical>,
+ ) -> Option<IcedHandle<PickerSurface>> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     let x = (size.w - PANEL_W - MARGIN).max(0);
+     let y = (size.h - PANEL_H - MARGIN).max(0);
+     let gpu = state.inner.environment.GPU.clone();
+diff --git a/compositor.expansion/compositor.y5/y5.select/select.overlay/overlay.interface/interface.rs b/compositor.expansion/compositor.y5/y5.select/select.overlay/overlay.interface/interface.rs
+index 77030cd..2aa152d 100644
+--- a/compositor.expansion/compositor.y5/y5.select/select.overlay/overlay.interface/interface.rs
++++ b/compositor.expansion/compositor.y5/y5.select/select.overlay/overlay.interface/interface.rs
+@@ -149,10 +149,8 @@ fn drive_tooltip(state: &mut Loop, size: Size<i32, Physical>) {
+                     }
+                 };
+                 // Stuck to the bar's bottom-left: left edge aligned, just below it.
+-                let pos = Point::from((
+-                    sx.round() as i32,
+-                    (sy + (BAR_H as f64) + (TIP_GAP as f64)).round() as i32,
+-                ));
++                let bar = compositor_monitor_compositor_iced_base::ui_point(sx, sy);
++                let pos = Point::from((bar.x, bar.y + BAR_H + TIP_GAP));
+ 
+                 let content = (text, alt, shift);
+                 if last_tip.as_ref() != Some(&content) {
+@@ -513,6 +511,7 @@ fn placement(
+ ) -> (Point<i32, Physical>, Size<i32, Physical>, IcedSpace) {
+     match placement_mode(state) {
+         Placement::ScreenBottomCenter => {
++            let size = compositor_monitor_compositor_iced_base::ui_size(size);
+             let x = ((size.w - BAR_W) / 2).max(0);
+             let y = (size.h - BAR_H - SCREEN_BOTTOM_MARGIN).max(0);
+             (Point::from((x, y)), Size::from((BAR_W, BAR_H)), IcedSpace::Screen)
+@@ -520,7 +519,8 @@ fn placement(
+         Placement::WorldAtCursor => {
+             // Fixed texture size; `create` zoom-locks it so this is also its
+             // on-screen size at every zoom. Only the anchor tracks the camera.
+-            (world_loc(state), Size::from((BAR_W, BAR_H)), IcedSpace::World)
++            let px = compositor_monitor_compositor_iced_base::to_physical;
++            (world_loc(state), Size::from((px(BAR_W), px(BAR_H))), IcedSpace::World)
+         }
+     }
+ }
+diff --git a/compositor.expansion/compositor.y5/y5.surface/surface.draw/draw.fps/fps.rs b/compositor.expansion/compositor.y5/y5.surface/surface.draw/draw.fps/fps.rs
+index 1330b17..c319098 100644
+--- a/compositor.expansion/compositor.y5/y5.surface/surface.draw/draw.fps/fps.rs
++++ b/compositor.expansion/compositor.y5/y5.surface/surface.draw/draw.fps/fps.rs
+@@ -68,6 +68,7 @@ thread_local! {
+ 
+ /// Top-right rect at the given output size (output-local coords).
+ fn fps_rect(size: Size<i32, Physical>) -> Rectangle<i32, Physical> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     Rectangle::from_loc_and_size(
+         Point::from(((size.w - W - MARGIN).max(0), MARGIN)),
+         Size::from((W, H)),
+diff --git a/compositor.expansion/compositor.y5/y5.touch/touch.pane/pane.create/create.rs b/compositor.expansion/compositor.y5/y5.touch/touch.pane/pane.create/create.rs
+index 2f2cf61..7eab13a 100644
+--- a/compositor.expansion/compositor.y5/y5.touch/touch.pane/pane.create/create.rs
++++ b/compositor.expansion/compositor.y5/y5.touch/touch.pane/pane.create/create.rs
+@@ -47,6 +47,7 @@ fn pane_mode(m: TouchMode) -> PaneMode {
+ 
+ /// Left-centre vertical strip.
+ fn rect(size: Size<i32, Physical>) -> Rectangle<i32, Physical> {
++    let size = compositor_monitor_compositor_iced_base::ui_size(size);
+     let y = ((size.h - PANE_H) / 2).max(0);
+     Rectangle::new(Point::from((MARGIN, y)), Size::new(PANE_W, PANE_H))
+ }
+diff --git a/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/crate.json b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/crate.json
+index 17c7ae5..820d4a7 100644
+--- a/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/crate.json
++++ b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/crate.json
+@@ -7,6 +7,7 @@
+     "compositor_orchestration_draw_dispatch_frame",
+     "thiserror",
+     "smithay",
++    "compositor_model_environment_preference_base",
+     "iced_core",
+     "wgpu",
+     "compositor_monitor_runtime_surface_base",
+diff --git a/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/lib.rs b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/lib.rs
+index 5506901..1245717 100644
+--- a/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/lib.rs
++++ b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/lib.rs
+@@ -63,6 +63,7 @@ pub mod worker;
+ pub mod erase;
+ pub mod remote;
+ pub mod registry;
++pub mod scale;
+ pub mod space;
+ 
+ pub use element::IcedRenderElement;
+@@ -70,6 +71,7 @@ pub use error::{CreateError, DispatchError, ResizeError};
+ pub use handle::{HandleId, IcedHandle};
+ pub use instance::{IcedInstance, IcedItem};
+ pub use registry::{IcedRegistry, PaneView};
++pub use scale::{to_physical, ui_point, ui_scale, ui_size};
+ pub use space::{IcedSpace, Transform};
+ 
+ pub use compositor_support_iced_core_engine_base::{
+diff --git a/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/registry.rs b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/registry.rs
+index b5e7989..0806f51 100644
+--- a/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/registry.rs
++++ b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/registry.rs
+@@ -231,7 +231,7 @@ impl IcedRegistry {
+             pointer_grab: None,
+             last_transform: Transform::identity(),
+             last_output_size: Size::from((0.0, 0.0)),
+-            instance_scale: 1.0,
++            instance_scale: crate::scale::ui_scale() as f32,
+             dealloc_enabled: true,
+             draw_pos: HashMap::new(),
+             batch_first: None,
+@@ -391,6 +391,14 @@ impl IcedRegistry {
+             + 'static,
+     ) -> Result<IcedHandle<U>, CreateError> {
+         let id = HandleId(next_handle_id());
++        // Screen items come in UI pixels, and are kept in physical ones.
++        let (location, size) = match space {
++            IcedSpace::Screen => (
++                crate::scale::point_to_physical(location),
++                crate::scale::size_to_physical(size),
++            ),
++            IcedSpace::World => (location, size),
++        };
+ 
+         // Off-thread path. Construction is OPTIMISTIC: the handle comes back now
+         // and the worker builds the runtime on its own thread, so a backing
+@@ -504,7 +512,10 @@ impl IcedRegistry {
+     pub fn set_location_by_id(&mut self, id: HandleId, location: Point<i32, Physical>) -> bool {
+         match self.get_mut(id) {
+             Some(item) => {
+-                item.set_location(location);
++                item.set_location(match item.space() {
++                    IcedSpace::Screen => crate::scale::point_to_physical(location),
++                    IcedSpace::World => location,
++                });
+                 true
+             }
+             None => false,
+@@ -547,6 +558,7 @@ impl IcedRegistry {
+         }
+     }
+ 
++    /// In physical pixels, also for Screen items, which are PLACED in UI pixels.
+     pub fn location_of(&self, id: HandleId) -> Option<Point<i32, Physical>> {
+         self.get(id).map(|i| i.location())
+     }
+@@ -571,6 +583,10 @@ impl IcedRegistry {
+         let instance_scale = self.instance_scale;
+         match self.get_mut(id) {
+             Some(item) => {
++                let new_size = match item.space() {
++                    IcedSpace::Screen => crate::scale::size_to_physical(new_size),
++                    IcedSpace::World => new_size,
++                };
+                 item.request_resize(new_size, instance_scale);
+                 true
+             }
+diff --git a/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/scale.rs b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/scale.rs
+new file mode 100644
+index 0000000..767db40
+--- /dev/null
++++ b/compositor.extension/compositor.monitor/monitor.compositor/compositor.iced/iced.base/src/scale.rs
+@@ -0,0 +1,37 @@
++//! The display scale, for iced surfaces.
++//!
++//! A SCREEN-space surface is placed and sized in UI pixels: `1/scale` of the output.
++//! The registry turns those into physical pixels, and lays iced out at the same
++//! factor. So lay a surface out against `ui_size(output size)`, not the output's mode.
++//! WORLD-space surfaces stay in `world × scale` pixels, as the camera needs.
++
++use smithay::utils::{Physical, Point, Size};
++
++pub fn ui_scale() -> f64 {
++    compositor_model_environment_preference_base::base::output_scale()
++}
++
++/// An output's size in UI pixels. Rounded up, so that full-size surfaces cover it.
++pub fn ui_size(physical: Size<i32, Physical>) -> Size<i32, Physical> {
++    let s = ui_scale();
++    Size::from(((physical.w as f64 / s).ceil() as i32, (physical.h as f64 / s).ceil() as i32))
++}
++
++/// A physical screen point in UI pixels.
++pub fn ui_point(x: f64, y: f64) -> Point<i32, Physical> {
++    let s = ui_scale();
++    Point::from(((x / s).round() as i32, (y / s).round() as i32))
++}
++
++/// A UI length in physical pixels.
++pub fn to_physical(ui: i32) -> i32 {
++    (ui as f64 * ui_scale()).round() as i32
++}
++
++pub fn size_to_physical(ui: Size<i32, Physical>) -> Size<i32, Physical> {
++    Size::from((to_physical(ui.w), to_physical(ui.h)))
++}
++
++pub fn point_to_physical(ui: Point<i32, Physical>) -> Point<i32, Physical> {
++    Point::from((to_physical(ui.x), to_physical(ui.y)))
++}
+diff --git a/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/crate.json b/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/crate.json
+index 0505881..bf459f3 100644
+--- a/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/crate.json
++++ b/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/crate.json
+@@ -2,6 +2,7 @@
+   "deps": [
+     "compositor_model_debug_instance_record",
+     "smithay",
++    "compositor_model_environment_preference_base",
+     // Compositor dependencies (CI ensures availability in workspace)
+     "compositor_kernel_drm_edid_identity_base"
+   ]
+diff --git a/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/physical.rs b/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/physical.rs
+index f929801..03c42a5 100644
+--- a/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/physical.rs
++++ b/compositor.kernel/kernel.drm/drm.output/output.physical/physical.base/physical.rs
+@@ -29,22 +29,23 @@ pub fn create(info: &connector::Info, identity: &MonitorIdentity) -> Output {
+     )
+ }
+ 
+-/// Apply the initial output state exactly as the original did (preferred mode,
+-/// custom 1.0 scale, origin position), plus an optional panel-orientation
+-/// transform from `connector.kind`.
++/// Apply the initial output state (preferred mode, the display scale from the
++/// preferences, origin position), plus an optional panel-orientation transform
++/// from `connector.kind`.
+ pub fn apply_initial_state(
+     output: &Output,
+     mode: Mode,
+     orientation: Option<Transform>,
+     position: (i32, i32),
+ ) {
++    let scale = compositor_model_environment_preference_base::base::output_scale();
+     output.set_preferred(mode);
+     output.change_current_state(
+         Some(mode),
+         orientation,
+         Some(Scale::Custom {
+-            advertised_integer: 1,
+-            fractional: 1.0,
++            advertised_integer: scale.ceil() as i32,
++            fractional: scale,
+         }),
+         Some(position.into()),
+     );
+diff --git a/compositor.model/model.environment/environment.preference/preference.base/base.rs b/compositor.model/model.environment/environment.preference/preference.base/base.rs
+index 45382fc..0b5f797 100644
+--- a/compositor.model/model.environment/environment.preference/preference.base/base.rs
++++ b/compositor.model/model.environment/environment.preference/preference.base/base.rs
+@@ -274,6 +274,24 @@ pub struct Preference {
+     /// Read live on every map, so a change takes effect on the next window.
+     #[serde(default = "default_session_capture")]
+     pub session_capture: String,
++    /// Display scale, for every output: `2.0` draws windows and the compositor's own
++    /// UI at twice the size, at the output's full resolution. Manually set (no UI).
++    /// Read once at startup, by [`output_scale`].
++    #[serde(default = "default_outputs_scale")]
++    pub outputs_scale: f64,
++}
++
++fn default_outputs_scale() -> f64 {
++    1.0
++}
++
++/// The display scale this session started with (see `outputs_scale`).
++pub fn output_scale() -> f64 {
++    static SCALE: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
++    *SCALE.get_or_init(|| {
++        let scale = load().outputs_scale;
++        if scale.is_finite() { scale.clamp(0.5, 4.0) } else { 1.0 }
++    })
+ }
+ 
+ /// Default for `session_capture`: `"on"` — same-world reclaim, which is what the
+@@ -596,6 +614,7 @@ impl Default for Preference {
+             protocol_foreign_all_worlds: false,
+             pen: PenConfig::default(),
+             session_capture: default_session_capture(),
++            outputs_scale: default_outputs_scale(),
+         }
+     }
+ }
+diff --git a/compositor.orchestration/orchestration.driver/driver.selection/selection.base/base.rs b/compositor.orchestration/orchestration.driver/driver.selection/selection.base/base.rs
+index 3fbdd79..cbbf72a 100644
+--- a/compositor.orchestration/orchestration.driver/driver.selection/selection.base/base.rs
++++ b/compositor.orchestration/orchestration.driver/driver.selection/selection.base/base.rs
+@@ -91,7 +91,8 @@ pub const MIN_ZOOM: f64 = 0.15;
+ /// the buffer — at 4× zoom a quarter-resolution toolbar upscaled 4× on screen.
+ pub fn world_half(zoom: f64) -> (f64, f64) {
+     let z = zoom.max(MIN_ZOOM);
+-    ((BAR_W as f64) / z / 2.0, (BAR_H as f64) / z / 2.0)
++    let scale = compositor_model_environment_preference_base::base::output_scale();
++    ((BAR_W as f64) * scale / z / 2.0, (BAR_H as f64) * scale / z / 2.0)
+ }
+ 
+ /// World-physical top-left so the (on-screen constant `BAR_W`-wide) toolbar is
+@@ -103,6 +104,6 @@ pub fn world_loc_under_cursor(cursor: (f64, f64), scale: f64, zoom: f64) -> Poin
+     let z = zoom.max(MIN_ZOOM);
+     Point::from((
+         (cursor.0 * scale - half_w).round() as i32,
+-        (cursor.1 * scale + CURSOR_DY / z).round() as i32,
++        (cursor.1 * scale + CURSOR_DY * scale / z).round() as i32,
+     ))
+ }
+diff --git a/compositor.orchestration/orchestration.driver/driver.selection/selection.base/crate.json b/compositor.orchestration/orchestration.driver/driver.selection/selection.base/crate.json
+index 083d9bf..221fae6 100644
+--- a/compositor.orchestration/orchestration.driver/driver.selection/selection.base/crate.json
++++ b/compositor.orchestration/orchestration.driver/driver.selection/selection.base/crate.json
+@@ -1,5 +1,6 @@
+ {
+   "deps": [
++    "compositor_model_environment_preference_base",
+     "compositor_support_system_storage_token_base",
+     "compositor_monitor_compositor_iced_base",
+     "smithay"
+diff --git a/compositor.orchestration/orchestration.seat/seat.pointer/pointer.element/element.rs b/compositor.orchestration/orchestration.seat/seat.pointer/pointer.element/element.rs
+index 54ead5c..87c8ad8 100644
+--- a/compositor.orchestration/orchestration.seat/seat.pointer/pointer.element/element.rs
++++ b/compositor.orchestration/orchestration.seat/seat.pointer/pointer.element/element.rs
+@@ -8,7 +8,7 @@ use smithay::backend::renderer::element::{AsRenderElements, Kind, RenderElement}
+ use smithay::backend::renderer::{ImportAll, ImportMem, Renderer, Texture};
+ use smithay::input::pointer::CursorImageStatus;
+ use smithay::render_elements;
+-use smithay::utils::{Physical, Point, Scale};
++use smithay::utils::{Logical, Physical, Point, Rectangle, Scale};
+ use std::time::{Duration, Instant};
+ use compositor_orchestration_seat_pointer_texture::pointer_load::{Cursor, CursorThemeCache};
+ 
+@@ -79,7 +79,7 @@ impl PointerElement {
+         cursor.frames.len() - 1
+     }
+ 
+-    pub fn get_current_hotspot(&self) -> Point<i32, Physical> {
++    pub fn get_current_hotspot(&self) -> Point<i32, Logical> {
+         match &self.status {
+             CursorImageStatus::Surface(surface) => {
+                 smithay::wayland::compositor::with_states(surface, |states| {
+@@ -148,8 +148,8 @@ where
+                     location.to_f64(),
+                     &frame.buffer,
+                     None,
+-                    None,
+-                    None,
++                    Some(Rectangle::from_size(cursor.image.to_f64())),
++                    Some(cursor.size),
+                     Kind::Cursor,
+                 ) else {
+                     return vec![];
+diff --git a/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/crate.json b/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/crate.json
+index 1c9ff14..76b0802 100644
+--- a/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/crate.json
++++ b/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/crate.json
+@@ -2,6 +2,7 @@
+   "deps": [
+     "compositor_kernel_graphic_format_answer_base",
+     "compositor_model_debug_instance_record",
++    "compositor_model_environment_preference_base",
+     "smithay",
+     "xcursor"
+   ]
+diff --git a/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/pointer_load.rs b/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/pointer_load.rs
+index eda3852..aabd197 100644
+--- a/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/pointer_load.rs
++++ b/compositor.orchestration/orchestration.seat/seat.pointer/pointer.texture/pointer_load.rs
+@@ -5,14 +5,17 @@ use std::time::Duration;
+ 
+ use smithay::backend::allocator::Fourcc;
+ use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
+-use smithay::utils::{Physical, Point, Size, Transform};
++use smithay::utils::{Logical, Point, Size, Transform};
+ use xcursor::CursorTheme;
+ use xcursor::parser::{Image, parse_xcursor};
+ 
++/// Hotspot and size are in logical pixels. On a scaled display the frames hold more
++/// pixels than that (`image`), and have to be drawn at `size`.
+ pub struct Cursor {
+     pub frames: Vec<CursorFrame>,
+-    pub hotspot: Point<i32, Physical>,
+-    pub size: Size<i32, Physical>,
++    pub hotspot: Point<i32, Logical>,
++    pub size: Size<i32, Logical>,
++    pub image: Size<i32, Logical>,
+ }
+ 
+ pub struct CursorFrame {
+@@ -95,11 +98,17 @@ impl CursorThemeCache {
+         };
+ 
+         // 1. Find the nominal size closest to what we want.
+-        let target = self.fallback_size;
+-        let chosen_size = images
+-            .iter()
+-            .map(|img| img.size)
+-            .min_by_key(|s| (*s as i32 - target as i32).abs())?;
++        let closest = |target: f64| {
++            images
++                .iter()
++                .map(|img| img.size)
++                .min_by_key(|s| (*s as f64 - target).abs().round() as i64)
++        };
++        let nominal = closest(self.fallback_size as f64)?;
++        // On a scaled display, take an image with that many more pixels.
++        let scale = compositor_model_environment_preference_base::base::output_scale();
++        let chosen_size = closest(nominal as f64 * scale)?;
++        let logical = |px: u32| (px as f64 * nominal as f64 / chosen_size as f64).round() as i32;
+ 
+         trace!("chosen_size={:?}", chosen_size);
+         // 2. Collect every frame at that size, in file order.
+@@ -119,13 +128,15 @@ impl CursorThemeCache {
+         // All frames in a well-formed xcursor share these values.
+         let first = images.iter().find(|img| img.size == chosen_size)?;
+ 
+-        let hotspot = Point::from((first.xhot as i32, first.yhot as i32));
+-        let size = Size::from((first.width as i32, first.height as i32));
++        let hotspot = Point::from((logical(first.xhot), logical(first.yhot)));
++        let size = Size::from((logical(first.width), logical(first.height)));
++        let image = Size::from((first.width as i32, first.height as i32));
+ 
+         Some(Arc::new(Cursor {
+             frames,
+             hotspot,
+             size,
++            image,
+         }))
+     }
+ }
