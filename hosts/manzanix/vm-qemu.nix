@@ -99,7 +99,11 @@ let
           hash = "sha256-HEToO4y9mwkE32TXpnoFzflpqox0rf0FN9eOLGgFuV8=";
         };
         # nixpkgs' patches are only for the amdgpu renderer, which is Linux-only.
-        patches = [ ./patches/vm-virglrenderer-shm-sharing.patch ];
+        patches = [
+          ./patches/vm-virglrenderer-shm-sharing.patch
+          # The guest's desktop freezing when its render server has died.
+          ./patches/vm-virglrenderer-dead-server.patch
+        ];
         postPatch = (old.postPatch or "") + ''
           cp -r --no-preserve=mode ${venus-protocol} subprojects/venus-protocol-1.1.3
         '';
@@ -161,5 +165,7 @@ in
       ./patches/vm-qemu-hvf-discard-ram.patch
       # Running out of open files, which QEMU limits to 10240 on macOS.
       ./patches/vm-qemu-darwin-nofile.patch
+      # The guest waiting forever for a fence that could not be created.
+      ./patches/vm-qemu-virgl-fence-errors.patch
     ];
   })
