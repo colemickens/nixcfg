@@ -73,17 +73,23 @@ index f78b0f7..93b4556 100644
  - (void) setFullGrab:(id)sender;
  - (void) handleMonitorInput:(NSEvent *)event;
  - (bool) handleEvent:(NSEvent *)event;
-@@ -351,7 +371,16 @@ static CGEventRef handleSwipesTapEvent(CGEventTapProxy proxy, CGEventType type,
+@@ -351,7 +371,22 @@ static CGEventRef handleSwipesTapEvent(CGEventTapProxy proxy, CGEventType type,
  static CGEventRef handleTapEvent(CGEventTapProxy proxy, CGEventType type, CGEventRef cgEvent, void *userInfo)
  {
      QemuCocoaView *view = userInfo;
 -    NSEvent *event = [NSEvent eventWithCGEvent:cgEvent];
 +    NSEvent *event;
 +
-+    /* macOS turns the tap off when QEMU is too slow to answer */
++    /*
++     * macOS turns the tap off when QEMU is too slow to answer. It also reports
++     * when QEMU itself turns the tap off, so don't do that again here, or this
++     * repeats forever.
++     */
 +    if (type == kCGEventTapDisabledByTimeout ||
 +        type == kCGEventTapDisabledByUserInput) {
-+        [view enableEventsTap];
++        if ([view isMouseGrabbed]) {
++            [view enableEventsTap];
++        }
 +        return cgEvent;
 +    }
 +
