@@ -38,6 +38,8 @@ rustPlatform.buildRustPackage {
   patches = [
     ./linear-scanout.patch
     ./display-scale.patch
+    # Picking `mp-grayscale` crashes it in manzanix's VM without this.
+    ./only-share-images-when-supported.patch
   ];
 
   cargoLock.lockFile = "${src}/${workspace}/Cargo.lock";

@@ -1,0 +1,24 @@
+kosmickrisp: log why the device was lost
+
+diff -ru a/src/kosmickrisp/vulkan/kk_queue.c b/src/kosmickrisp/vulkan/kk_queue.c
+--- a/src/kosmickrisp/vulkan/kk_queue.c	2027-01-01 22:58:37
++++ b/src/kosmickrisp/vulkan/kk_queue.c	2027-01-01 22:58:37
+@@ -16,6 +16,7 @@
+ #include "kosmickrisp/bridge/mtl_bridge.h"
+ #include "kosmickrisp/bridge/vk_to_mtl_map.h"
+ 
++#include "util/log.h"
+ #include "vk_cmd_queue.h"
+ 
+ struct kk_commit_data {
+@@ -44,6 +45,10 @@
+ check_device_lost(struct kk_device *dev, struct mtl_feedback_data *data)
+ {
+    if (data->error != MTL_COMMAND_QUEUE_ERROR_NONE) {
++      /* vk_device_set_lost() only tells the app's debug callbacks, if any */
++      mesa_loge("kosmickrisp: device lost: %s, with message \"%s\"",
++                mtl_command_queue_error_to_string(data->error),
++                data->error_message ? data->error_message : "");
+       vk_device_set_lost(
+          &dev->vk, "Command queue error: %s, with message \"%s\"",
+          mtl_command_queue_error_to_string(data->error), data->error_message);

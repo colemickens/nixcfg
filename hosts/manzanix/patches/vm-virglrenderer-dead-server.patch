@@ -1,0 +1,119 @@
+proxy: notice on macOS that a render server died
+
+poll() on macOS only reports POLLHUP when asked for it, unlike on Linux. Without
+it, the sync thread never noticed that its render server was gone, and the guest
+waited forever for its fences. Ask for POLLHUP, and retire all of a dead server's
+fences at once.
+
+diff -ru a/src/proxy/proxy_context.c b/src/proxy/proxy_context.c
+--- a/src/proxy/proxy_context.c	2027-01-01 22:28:48
++++ b/src/proxy/proxy_context.c	2027-01-01 23:07:06
+@@ -162,6 +162,23 @@
+       mtx_unlock(&ctx->timeline_mutex);
+ }
+ 
++/* Nothing will signal these any more, and whoever waits for them would hang. */
++static void
++proxy_context_retire_all_fences(struct proxy_context *ctx)
++{
++   mtx_lock(&ctx->timeline_mutex);
++   for (uint32_t i = 0; i < PROXY_CONTEXT_TIMELINE_COUNT; i++) {
++      list_for_each_entry_safe (struct proxy_fence, fence, &ctx->timelines[i].fences,
++                                head) {
++         ctx->base.fence_retire(&ctx->base, i, fence->fence_id);
++         list_del(&fence->head);
++         proxy_context_free_fence(ctx, fence);
++      }
++   }
++   ctx->timeline_busy_mask = 0;
++   mtx_unlock(&ctx->timeline_mutex);
++}
++
+ static int
+ proxy_context_sync_thread(void *arg)
+ {
+@@ -173,6 +190,8 @@
+       },
+       [1] = {
+          .fd = ctx->socket.fd,
++         /* always reported on Linux, but macOS needs to be asked */
++         .events = POLLHUP,
+       },
+    };
+ 
+@@ -189,6 +208,14 @@
+       }
+ 
+       proxy_context_retire_fences_internal(ctx);
++
++      if (poll_fds[1].revents & (POLLERR | POLLHUP | POLLNVAL)) {
++         if (!ctx->sync_thread.closing)
++            virgl_error("proxy: the render server of ctx %u is gone\n", ctx->base.ctx_id);
++         proxy_context_retire_all_fences(ctx);
++         /* this would only keep waking us up */
++         poll_fds[1].fd = -1;
++      }
+    }
+ 
+    return 0;
+@@ -237,12 +264,25 @@
+    if (proxy_renderer.flags & VIRGL_RENDERER_ASYNC_FENCE_CB)
+       mtx_lock(&ctx->timeline_mutex);
+ 
+-   list_del(&fence->head);
+-   ctx->timeline_busy_mask = old_busy_mask;
++   /* The sync thread may have noticed the disconnect first, and retired it */
++   bool retired = true;
++   list_for_each_entry (struct proxy_fence, pending, &timeline->fences, head) {
++      if (pending == fence) {
++         retired = false;
++         break;
++      }
++   }
++   if (!retired) {
++      list_del(&fence->head);
++      ctx->timeline_busy_mask = old_busy_mask;
++   }
+ 
+    if (proxy_renderer.flags & VIRGL_RENDERER_ASYNC_FENCE_CB)
+       mtx_unlock(&ctx->timeline_mutex);
+ 
++   if (retired)
++      return 0;
++
+    proxy_context_free_fence(ctx, fence);
+    proxy_log("failed to submit fence");
+    return -1;
+@@ -569,6 +609,8 @@
+ proxy_context_destroy(struct virgl_context *base)
+ {
+    struct proxy_context *ctx = (struct proxy_context *)base;
++
++   ctx->sync_thread.closing = true;
+ 
+    /* ask the server process to terminate the context process */
+    if (!proxy_client_destroy_context(ctx->client, ctx->base.ctx_id))
+diff -ru a/src/proxy/proxy_context.h b/src/proxy/proxy_context.h
+--- a/src/proxy/proxy_context.h	2027-01-01 22:28:48
++++ b/src/proxy/proxy_context.h	2027-01-01 23:07:06
+@@ -58,6 +58,8 @@
+       thrd_t thread;
+       bool created;
+       bool stop;
++      /* we asked the render server to exit */
++      bool closing;
+    } sync_thread;
+ };
+ 
+diff -ru a/src/proxy/proxy_socket.c b/src/proxy/proxy_socket.c
+--- a/src/proxy/proxy_socket.c	2027-01-01 22:28:48
++++ b/src/proxy/proxy_socket.c	2027-01-01 22:58:37
+@@ -80,6 +80,8 @@
+ {
+    struct pollfd poll_fd = {
+       .fd = socket->fd,
++      /* always reported on Linux, but macOS needs to be asked */
++      .events = POLLHUP,
+    };
+ 
+    while (true) {

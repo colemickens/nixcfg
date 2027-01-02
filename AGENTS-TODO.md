@@ -187,6 +187,38 @@ the same commit that resolves it.
 - **How to undo**: remove the patch and its line in `default.nix`, set the scale
   the new way, and delete this item.
 
+## Drop the patch that makes Nourish ask before sharing images
+
+- **Added**: 2027-01-01
+- **Where**: `pkgs/nourish/only-share-images-when-supported.patch`, applied in
+  `pkgs/nourish/default.nix`.
+- **Why**: picking a shader that needs the composited scene, such as
+  `mp-grayscale`, crashed Nourish in manzanix's VM. Nourish creates that image as
+  an exportable `OPAQUE_FD` image without asking whether the driver can do that.
+  Venus says it can't, but lets the image be created. The host can't give it
+  memory, and Metal then times out on the work that draws into it. Not reported
+  by us.
+- **Undo when** Nourish checks `vkGetPhysicalDeviceImageFormatProperties2` itself
+  before it exports `content`.
+- **How to undo**: remove the patch and its line in `default.nix`, and delete
+  this item.
+
+## Drop the patches for a dead render server in manzanix's VM
+
+- **Added**: 2027-01-01
+- **Where**: `hosts/manzanix/patches/`: `vm-virglrenderer-dead-server.patch` and
+  `vm-qemu-virgl-fence-errors.patch`, applied in `vm-qemu.nix`, and
+  `vm-kosmickrisp-log-device-lost.patch`, applied in `vm-mesa-host.nix`. Only
+  `--graphics=zink` uses them.
+- **Why**: when a guest program loses its GPU device, its `virgl_render_server`
+  exits. virglrenderer didn't notice that on macOS, so the program waited forever.
+  For a compositor, that is a frozen desktop. The patches make virglrenderer
+  notice, and print Metal's reason in the VM's terminal. Not reported by us.
+- **Undo when** virglrenderer asks for `POLLHUP` in `src/proxy/` itself. The other
+  two are only nice to have.
+- **How to undo**: remove the patches and their lines in `vm-qemu.nix` and
+  `vm-mesa-host.nix`, and delete this item.
+
 ## Find out what uses up QEMU's open files on manzanix
 
 - **Added**: 2027-01-01

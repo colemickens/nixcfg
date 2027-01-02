@@ -1,0 +1,39 @@
+virtio-gpu-virgl: complete fences that could not be created
+
+The error was only logged with -d guest_errors, and the command then waited in
+fenceq for a fence that did not exist, so the guest hung. Always log it, and
+answer the command with an error, which also signals the guest's fence.
+
+diff -ru qa/hw/display/virtio-gpu-virgl.c qb/hw/display/virtio-gpu-virgl.c
+--- a/hw/display/virtio-gpu-virgl.c	2027-01-01 22:28:48
++++ b/hw/display/virtio-gpu-virgl.c	2027-01-01 22:28:48
+@@ -1269,9 +1269,12 @@
+                                                   cmd->cmd_hdr.ring_idx,
+                                                   cmd->cmd_hdr.fence_id);
+         if (ret) {
+-            qemu_log_mask(LOG_GUEST_ERROR,
+-                          "%s: virgl_renderer_context_create_fence error: %s",
+-                          __func__, strerror(-ret));
++            error_report("virtio-gpu: could not create fence %" PRIu64
++                         " for ctx %u ring %u (command 0x%x): %d",
++                         cmd->cmd_hdr.fence_id, cmd->cmd_hdr.ctx_id,
++                         cmd->cmd_hdr.ring_idx, cmd->cmd_hdr.type, ret);
++            /* nothing would ever complete it, and the guest would hang */
++            virtio_gpu_ctrl_response_nodata(g, cmd, VIRTIO_GPU_RESP_ERR_UNSPEC);
+         }
+         return;
+     }
+@@ -1283,9 +1286,10 @@
+      */
+     ret = virgl_renderer_create_fence(cmd->cmd_hdr.fence_id, 0);
+     if (ret) {
+-        qemu_log_mask(LOG_GUEST_ERROR,
+-                      "%s: virgl_renderer_create_fence error: %s",
+-                      __func__, strerror(ret));
++        error_report("virtio-gpu: could not create fence %" PRIu64
++                     " (command 0x%x): %d",
++                     cmd->cmd_hdr.fence_id, cmd->cmd_hdr.type, ret);
++        virtio_gpu_ctrl_response_nodata(g, cmd, VIRTIO_GPU_RESP_ERR_UNSPEC);
+     }
+ }
+ 
