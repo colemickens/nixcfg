@@ -37,6 +37,7 @@ rustPlatform.buildRustPackage {
   inherit src;
   patches = [
     ./linear-scanout.patch
+    ./display-scale.patch
   ];
 
   cargoLock.lockFile = "${src}/${workspace}/Cargo.lock";

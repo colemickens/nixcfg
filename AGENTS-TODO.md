@@ -157,6 +157,22 @@ the same commit that resolves it.
 - **How to undo**: remove the patch and its line in `default.nix`, and delete
   this item.
 
+## Drop the display scaling patch for Nourish
+
+- **Added**: 2027-01-01
+- **Where**: `pkgs/nourish/display-scale.patch`, applied in
+  `pkgs/nourish/default.nix`.
+- **Why**: Nourish always uses scale 1, so its menus are tiny on a HiDPI screen.
+  The patch adds `outputs_scale` to `~/.config/y5.compositor/preferences.json`
+  (read at startup, for all outputs), and scales windows, the cursor and
+  Nourish's own menus by it. Not reported by us.
+- **Undo when** Nourish has its own display scale setting.
+- **Also check** when `flake.lock` moves Nourish: the patch must still apply, and
+  new menus must place themselves in UI pixels (`ui_size`), or they end up off
+  screen at scale 2.
+- **How to undo**: remove the patch and its line in `default.nix`, set the scale
+  the new way, and delete this item.
+
 ## Find out what uses up QEMU's open files on manzanix
 
 - **Added**: 2027-01-01
