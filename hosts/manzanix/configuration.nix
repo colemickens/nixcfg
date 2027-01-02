@@ -40,6 +40,8 @@
 
     time.timeZone = lib.mkForce null;
 
+    services.chrony.enable = true;
+
     nixcfg.desktop.session = lib.mkDefault "biri";
     specialisation = {
       # disabled: slow to build with Aurora's libinput, see AGENTS-TODO.md

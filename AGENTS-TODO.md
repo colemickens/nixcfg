@@ -96,6 +96,20 @@ the same commit that resolves it.
   pin, then check the panel in Grafana on zeph. Delete this item once nothing is
   left to undo.
 
+## Drop manzanix's separate `virtio_rtc` module
+
+- **Added**: 2027-01-01
+- **Where**: `boot.extraModulePackages` in `hosts/manzanix/vm.nix`, and the
+  `colemickens/virtio-rtc` branch of `colemickens/nixos-aurora`, which is part of
+  its `colemickens/main`.
+- **Why**: Aurora's prebuilt kernel lacks `CONFIG_VIRTIO_RTC`, and changing its
+  config in Nix compiles the whole kernel instead. Not proposed upstream yet.
+- **Undo when** `kernel/config` in `aurora-silicon/nixos-aurora` has
+  `CONFIG_VIRTIO_RTC=m` and `CONFIG_VIRTIO_RTC_PTP=y`. That config comes from
+  `aurora-silicon/linux`.
+- **How to undo**: remove the line in `vm.nix`, drop the branch from the merge,
+  and delete this item.
+
 ## Drop manzanix's VMDK patch for QEMU
 
 - **Added**: 2026-12-30

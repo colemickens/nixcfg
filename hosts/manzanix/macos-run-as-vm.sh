@@ -364,6 +364,8 @@ qemu_args=(
   -device usb-tablet
   -nic user,model=virtio-net-pci
   -device virtio-rng-pci
+  # The Mac's clock, for chrony in vm.nix.
+  -device virtio-rtc-pci
   -serial mon:stdio
   # For vm-usb.nu. Only root can connect, as QEMU runs as root.
   -qmp "unix:$STATE_DIR/qmp.sock,server=on,wait=off"
