@@ -24,6 +24,7 @@ in
     ../../profiles/addon-devtools.nix
     ../../profiles/addon-gaming.nix
     ../../profiles/addon-laptop.nix
+    ../../profiles/addon-paseo.nix
     ../../profiles/addon-pi-roam.nix
     ../../profiles/addon-trace-uis.nix
 
