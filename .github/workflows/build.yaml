@@ -48,6 +48,9 @@ jobs:
           auto-allocate-uids = true
           use-cgroups = true
           extra-system-features = uid-range
+    - name: Upgrade determinate-nixd to latest
+      run: |
+        sudo determinate-nixd upgrade --tools branch/main --daemon branch/main
     - uses: "DeterminateSystems/magic-nix-cache-action@main"
     # Keeps the noisy git fetches done during evaluation out of the build log.
     # Not `nix flake check --no-build`: it is read-only, so it fails on an empty
