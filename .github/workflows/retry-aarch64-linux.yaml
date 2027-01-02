@@ -1,0 +1,52 @@
+name: "nixcfg-retry-aarch64-linux"
+# manzanix needs some x86 builds, such as Mesa for FEX. The aarch64 runner can
+# only get those from the cache, so it fails with "platform mismatch" if it needs
+# them before the x86_64 workflow has built them. Re-run it once both are done.
+# GitHub uses the copy of this file on main, whatever branch was built.
+on:
+  workflow_run:
+    workflows: [ "nixcfg-build-x86_64-linux", "nixcfg-build-aarch64-linux" ]
+    types: [ "completed" ]
+# If both finish together, the second check sees that the first started a re-run.
+concurrency: "nixcfg-retry-aarch64-linux-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.head_sha }}"
+jobs:
+  "retry":
+    if: github.event.workflow_run.conclusion != 'cancelled'
+    permissions:
+      actions: "write"
+    runs-on: "ubuntu-24.04"
+    steps:
+    - name: re-run aarch64 if it was waiting for x86_64
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        BRANCH: ${{ github.event.workflow_run.head_branch }}
+        SHA: ${{ github.event.workflow_run.head_sha }}
+      run: |
+        set -euo pipefail
+        skip() { echo "not retrying: $1"; exit 0; }
+        # the branch's newest run, as: id sha status conclusion started updated
+        newest() {
+          gh api --method GET "repos/$GH_REPO/actions/workflows/$1/runs" \
+            -f branch="$BRANCH" -F per_page=1 --jq '.workflow_runs[0]
+              | [.id, .head_sha, .status, .conclusion // "none", .run_started_at, .updated_at] | join(" ")'
+        }
+        arm="$(newest build-aarch64-linux.yaml)"
+        x86="$(newest build-x86_64-linux.yaml)"
+        echo "aarch64: $arm"
+        echo "x86_64:  $x86"
+        read -r arm_id arm_sha _ arm_conclusion arm_started _ <<< "$arm"
+        read -r _ x86_sha x86_status x86_conclusion _ x86_finished <<< "$x86"
+
+        # re-running an old commit could cancel a newer run that is queued
+        [[ "$arm_sha" == "$SHA" && "$x86_sha" == "$SHA" ]] || skip "there is a newer commit"
+        [[ "$arm_conclusion" == "failure" ]] || skip "aarch64 has not failed"
+        [[ "$x86_status" == "completed" ]] || skip "x86_64 is still running"
+        # a failed x86_64 run may still have built what aarch64 needs
+        [[ "$x86_conclusion" != "cancelled" ]] || skip "x86_64 was cancelled"
+        # also what stops this from retrying forever
+        [[ "$x86_finished" > "$arm_started" ]] || skip "aarch64 started after x86_64 was done"
+
+        gh run view "$arm_id" --log-failed > failed.log
+        grep -q "Reason: platform mismatch" failed.log || skip "aarch64 failed for another reason"
+        gh run rerun "$arm_id" --failed
