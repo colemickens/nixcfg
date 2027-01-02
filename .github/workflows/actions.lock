@@ -17,6 +17,7 @@ workflows:
         - 'determinatesystems/magic-nix-cache-action@main'
         - 'tailscale/github-action@v4.4.0'
         - 'webfactory/ssh-agent@v0.10.0'
+    '.github/workflows/retry-aarch64-linux.yaml': []
     '.github/workflows/risky-dev.yaml':
         - 'actions/checkout@v7.0.1'
         - 'determinatesystems/determinate-nix-action@main'
